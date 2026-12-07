@@ -14,6 +14,20 @@ a{color:#fff;border:1px solid #333;background:#111;padding:12px 28px;border-radi
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
+function testPage(num) {
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
+<title>Test</title><style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+background:#000;color:#fff;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;padding:24px}
+.l{color:#8a8a8a;letter-spacing:2px;text-transform:uppercase;font-size:13px}
+.n{font-size:120px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.f{color:#555;font-size:12px;margin-top:18px}
+</style></head><body><div class="l">Code</div><div class="n">${Number(num) || "?"}</div>
+<div class="f">Test mode. Nothing was used up.</div></body></html>`;
+  return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -36,6 +50,7 @@ export async function onRequest(context) {
       headers: { Location: result.url, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
     });
   }
+  if (result.status === "test") return testPage(result.num);
   if (result.status === "busy") return page("Couldn't connect. Check your signal and try again.", 503, true);
   if (result.status === "unconfigured") return page("Not set up yet.", 404);
   return page("This code isn't set up.", 404);
@@ -46,11 +61,24 @@ async function scan({ env, waitUntil }, tag, code) {
   const now = Date.now();
 
   try {
-    // Is this a made code, and does it already have a link?
-    const row = await db.prepare(
-      "SELECT a.url FROM codes c LEFT JOIN assignments a ON a.room = c.room AND a.code = c.code WHERE c.room = ? AND c.code = ?"
-    ).bind(tag, code).first();
+    // Is this a made code, and does it already have a link? Also: is test mode on?
+    // (If the database hasn't had the test mode update yet, the first query fails
+    // and the second one does the same job without it.)
+    let row;
+    try {
+      row = await db.prepare(LOOKUP + LOOKUP_REST).bind(tag, code).first();
+    } catch (e) {
+      row = await db.prepare(LOOKUP_OLD + LOOKUP_REST).bind(tag, code).first();
+    }
     if (!row) return { status: "unknown" };
+
+    // Test mode: show the code's number. Nothing is assigned or used up.
+    if (row.test_until && row.test_until > now) {
+      waitUntil(db.prepare(
+        "INSERT INTO test_scans (room, code, count, last_at) VALUES (?, ?, 1, ?) ON CONFLICT (room, code) DO UPDATE SET count = count + 1, last_at = excluded.last_at"
+      ).bind(tag, code, now).run().catch(() => {}));
+      return { status: "test", num: row.num };
+    }
 
     // Seen before: same link every time.
     if (row.url) {
@@ -83,6 +111,11 @@ async function scan({ env, waitUntil }, tag, code) {
     return { status: "busy" };
   }
 }
+
+const NUM = "(SELECT COUNT(*) FROM codes c2 WHERE c2.room = c.room AND c2.rowid <= c.rowid) AS num";
+const LOOKUP = `SELECT a.url, r.test_until, ${NUM}`;
+const LOOKUP_OLD = `SELECT a.url, 0 AS test_until, ${NUM}`;
+const LOOKUP_REST = " FROM codes c JOIN rooms r ON r.tag = c.room LEFT JOIN assignments a ON a.room = c.room AND a.code = c.code WHERE c.room = ? AND c.code = ?";
 
 // Picks the link for a brand new code:
 //  - during the force: the next reveal link, in order

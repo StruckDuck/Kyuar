@@ -14,6 +14,7 @@ export async function onRequestPost({ env }) {
         env.DB.prepare("DELETE FROM codes WHERE room IN (SELECT tag FROM rooms WHERE last_active < ?)").bind(cutoff),
         env.DB.prepare("DELETE FROM rooms WHERE last_active < ?").bind(cutoff)
       ]);
+      await env.DB.prepare("DELETE FROM test_scans WHERE room NOT IN (SELECT tag FROM rooms)").run().catch(() => {});
     } catch (e) { /* cleanup is best effort */ }
   }
 

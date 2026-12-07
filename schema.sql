@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS rooms (
   main_urls    TEXT NOT NULL DEFAULT '[]',
   counter      INTEGER NOT NULL DEFAULT 0,
   created_at   INTEGER NOT NULL,
-  last_active  INTEGER NOT NULL
+  last_active  INTEGER NOT NULL,
+  test_until   INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS codes (
@@ -26,6 +27,14 @@ CREATE TABLE IF NOT EXISTS assignments (
   rescans      INTEGER NOT NULL DEFAULT 0,
   fresh        INTEGER NOT NULL DEFAULT 0,
   assigned_at  INTEGER NOT NULL,
+  PRIMARY KEY (room, code)
+);
+
+CREATE TABLE IF NOT EXISTS test_scans (
+  room         TEXT NOT NULL,
+  code         TEXT NOT NULL,
+  count        INTEGER NOT NULL DEFAULT 1,
+  last_at      INTEGER NOT NULL,
   PRIMARY KEY (room, code)
 );
 

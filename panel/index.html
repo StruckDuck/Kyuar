@@ -61,7 +61,7 @@
   .rows { display: flex; flex-direction: column; }
   .row { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
   .row:first-child { border-top: none; padding-top: 0; }
-  .row .id { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .row .id { color: var(--text); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .row .url { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .meta { display: flex; gap: 6px; align-items: center; color: var(--faint); font-size: 12px; white-space: nowrap; }
   .empty { color: var(--faint); font-size: 13px; }
@@ -109,7 +109,7 @@
   .codelist { display: flex; flex-direction: column; }
   .code { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
   .code:first-child { border-top: none; }
-  .code .link { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .code .link { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .code .used { font-size: 11px; color: var(--faint); }
   .print { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
   .print-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
@@ -121,10 +121,23 @@
   }
   .print input[type="number"] { width: 84px; }
   .print select:focus, .print input:focus { outline: none; border-color: var(--force); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; margin: 0; padding-bottom: 9px; }
+  .check input { width: 18px; height: 18px; accent-color: var(--force); }
   .printinfo { font-size: 12px; color: var(--dim); margin-top: 10px; }
   .printinfo.warn { color: var(--force); }
   .sheetrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
   .code .btns { display: flex; gap: 6px; }
+  .testbanner {
+    position: sticky; top: 8px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--force); color: #1a1205; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+  }
+  .testbanner strong { letter-spacing: 0.8px; }
+  .testbanner .tb-sub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .testbanner .btn { background: #1a1205; color: var(--force); }
+  .chk { font-size: 12px; font-weight: 700; color: var(--ok); background: rgba(98,194,122,0.14); padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .code.flash { animation: flash 0.45s ease-in-out 3; border-radius: 8px; }
+  @keyframes flash { 0%, 100% { background: transparent; } 30%, 70% { background: rgba(98,194,122,0.4); } }
   .keybox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; word-break: break-all; margin-bottom: 10px; }
 
   /* Welcome */
@@ -172,6 +185,14 @@
 </div>
 
 <div id="app" hidden>
+
+<div class="testbanner" id="testBanner" hidden>
+  <div>
+    <strong>TEST MODE ON</strong> <span id="testLeft"></span>
+    <div class="tb-sub">Scans show the code number. Nothing is used up.</div>
+  </div>
+  <button class="btn small" id="testStopTop">Stop</button>
+</div>
 
 <!-- LIVE -->
 <section>
@@ -245,12 +266,27 @@
           <option value="a3">A3 (297 x 420 mm)</option>
         </select>
       </div>
+      <div>
+        <label class="check" for="printMarks"><input type="checkbox" id="printMarks"> Cut marks on sheet</label>
+      </div>
     </div>
     <div class="printinfo" id="printInfo"></div>
     <div class="sheetrow">
       <button class="btn" id="downloadSheet">Download sheet (PDF)</button>
       <span class="sub" id="sheetInfo" style="margin:0"></span>
     </div>
+  </div>
+
+  <div class="print" id="testCard">
+    <div style="font-weight:600">Test mode</div>
+    <div class="sub" style="margin-top:2px">Scan a printed code to see its number. Use it to check a set or find a damaged one. It turns itself off after 30 minutes.</div>
+    <div class="sheetrow">
+      <button class="btn" id="testStart">Start test mode</button>
+      <button class="btn ghost" id="testExtend" hidden>Restart timer</button>
+      <button class="btn ghost" id="testStop" hidden>Stop test mode</button>
+      <button class="btn ghost small" id="testClear" hidden>Clear checks</button>
+    </div>
+    <div class="printinfo" id="testInfo"></div>
   </div>
 
   <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then download them as QR codes.</div></div>
@@ -313,7 +349,11 @@
 
   let room = null;                       // { tag, key } for this browser
   try { room = JSON.parse(localStorage.getItem("anylinkRoom") || "null"); } catch {}
-  let state = { config: null, counter: 0, assignments: [], codes: [] };
+  let state = { config: null, counter: 0, assignments: [], codes: [], tests: [], testUntil: 0, serverNow: 0 };
+  let skew = 0;                 // server time minus this device's time
+  let prevTests = null;         // last seen test scan times, to spot new scans
+  let pendingFlash = new Set(); // codes to flash on the next draw
+  let codesSig = "";
   let firstStatus = true;
   let presets = [];
   try { presets = JSON.parse(localStorage.getItem("magicPresets") || "[]"); } catch {}
@@ -489,8 +529,9 @@
     box.innerHTML = state.assignments.map(a => {
       const ph = phaseOf(a.scanIndex);
       const rescans = a.rescans > 0 ? `<span class="pill done">${a.rescans + 1}x</span>` : "";
+      const num = state.codes.indexOf(a.code) + 1;
       return `<div class="row">
-        <div class="id">${esc(room.tag + a.code)}</div>
+        <div class="id">Code ${num || "?"}</div>
         <div class="url">${esc(a.url)}</div>
         <div class="meta">${rescans}<span class="pill ${ph}">${names[ph]}</span><span>#${a.scanIndex + 1}</span></div>
       </div>`;
@@ -501,18 +542,90 @@
 
   function renderCodes() {
     const box = $("codeList");
-    if (!state.codes.length) { box.innerHTML = '<div class="empty">No codes yet. Make some, then download them as QR codes.</div>'; return; }
+    if (!state.codes.length) { codesSig = ""; box.innerHTML = '<div class="empty">No codes yet. Make some, then download them as QR codes.</div>'; return; }
+    const sig = JSON.stringify([state.codes, state.assignments.map(a => a.code), state.tests]);
+    if (sig === codesSig && !pendingFlash.size) return;   // nothing changed, so don't redraw (keeps a flash running)
+    codesSig = sig;
     const scanned = new Set(state.assignments.map(a => a.code));
-    box.innerHTML = state.codes.map(c => `<div class="code">
-        <div class="link">${esc(room.tag + c)}</div>
+    const tested = new Map((state.tests || []).map(t => [t.code, t]));
+    box.innerHTML = state.codes.map((c, i) => {
+      const t = tested.get(c);
+      return `<div class="code${pendingFlash.has(c) ? " flash" : ""}" data-row="${esc(c)}">
+        <div class="link">Code ${i + 1}</div>
+        ${t ? `<span class="chk">✓${t.count > 1 ? " x" + t.count : ""}</span>` : ""}
         ${scanned.has(c) ? '<span class="used">scanned</span>' : ""}
         <div class="btns">
           <button class="btn ghost small" data-copy="${esc(c)}">Copy</button>
           <button class="btn ghost small" data-pdf="${esc(c)}">PDF</button>
           <button class="btn ghost small" data-png="${esc(c)}">PNG</button>
         </div>
-      </div>`).join("");
+      </div>`;
+    }).join("");
+    if (pendingFlash.size) {
+      const last = [...pendingFlash].pop();
+      const row = box.querySelector(`[data-row="${last}"]`);
+      if (row) {
+        const r = row.getBoundingClientRect();
+        if (r.top < 110 || r.bottom > innerHeight - 20) row.scrollIntoView({ block: "center", behavior: "smooth" });  // 110 leaves room for the test banner
+      }
+      pendingFlash = new Set();
+    }
   }
+
+  /* ───────── Test mode ───────── */
+  const testLeftMs = () => (state.testUntil || 0) - (Date.now() + skew);
+  const testOn = () => testLeftMs() > 0;
+
+  function updateTestClock() {
+    const ms = testLeftMs();
+    if (ms <= 0) return;
+    $("testLeft").textContent = `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, "0")} left`;
+  }
+
+  function renderTest() {
+    const on = testOn();
+    $("testBanner").hidden = !on;
+    $("testStart").hidden = on; $("testExtend").hidden = !on; $("testStop").hidden = !on;
+    $("testClear").hidden = !(state.tests || []).length;
+    const total = state.codes.length, done = (state.tests || []).length;
+    $("testStart").disabled = !total;
+    let text = "";
+    if (!total) text = "Make some codes first.";
+    else if (done || on) {
+      text = `Checked ${done} of ${total}.`;
+      const checked = new Set(state.tests.map(t => t.code));
+      const missing = state.codes.map((c, i) => checked.has(c) ? 0 : i + 1).filter(Boolean);
+      if (done && !missing.length) text += " Every code has been checked.";
+      else if (done) text += ` Not checked yet: ${missing.slice(0, 20).map(n => "Code " + n).join(", ")}${missing.length > 20 ? ", and more" : ""}.`;
+    }
+    $("testInfo").textContent = text;
+    updateTestClock();
+  }
+
+  async function testAction(action, okMsg) {
+    try { await api("/api/test", { method: "POST", body: { action } }); if (okMsg) toast(okMsg); await poll(true); }
+    catch (e) { toast(e.message, true); }
+  }
+  $("testStart").onclick = async () => {
+    const ok = await ask({
+      title: "Start test mode?",
+      text: "For 30 minutes, scanning any of your codes shows its number instead of its link. Nothing is used up. Don't leave it on during a show. Starting clears earlier checks.",
+      okLabel: "Start test mode"
+    });
+    if (ok) testAction("start", "Test mode on. Scan a code.");
+  };
+  $("testExtend").onclick = () => testAction("extend", "Timer restarted.");
+  $("testStop").onclick = () => testAction("stop", "Test mode off. Scans work normally.");
+  $("testStopTop").onclick = () => testAction("stop", "Test mode off. Scans work normally.");
+  $("testClear").onclick = async () => {
+    const ok = await ask({ title: "Clear checks?", text: "Forget which codes have been checked.", okLabel: "Clear" });
+    if (ok) testAction("clear", "Checks cleared.");
+  };
+  setInterval(() => {
+    if (!room) return;
+    if (testOn()) updateTestClock();
+    else if (!$("testBanner").hidden) { renderTest(); poll(true); }   // timer just ran out
+  }, 1000);
 
   function renderHints() {
     const r = lines($("randomUrls").value).length, m = lines($("mainUrls").value).length;
@@ -531,7 +644,7 @@
     $("updateSet").style.display = active && !sameSnap(cur, normSnap(active)) ? "inline-block" : "none";
   }
 
-  function refresh() { renderLive(); renderRows(); renderCodes(); renderHints(); renderDirty(); if (typeof renderPrintInfo === 'function') renderPrintInfo(); }
+  function refresh() { renderLive(); renderRows(); renderCodes(); renderTest(); renderHints(); renderDirty(); if (typeof renderPrintInfo === 'function') renderPrintInfo(); }
 
   ["proofCount", "randomUrls", "mainUrls"].forEach(id => $(id).addEventListener("input", () => { renderHints(); renderDirty(); }));
 
@@ -559,8 +672,12 @@
     try {
       const s = await api("/api/status");
       state = s;
+      skew = (s.serverNow || Date.now()) - Date.now();
+      const seen = new Map((s.tests || []).map(t => [t.code, t.lastAt]));
+      if (prevTests) for (const [c, at] of seen) if (at > (prevTests.get(c) || 0)) pendingFlash.add(c);
+      prevTests = seen;
       if (firstStatus) { firstStatus = false; if (hasLiveConfig()) fillForm(configAsSnap(s.config)); }
-      setConn("on", "Room " + s.tag);
+      setConn("on", "Connected");
       refresh();
     } catch (e) {
       if (e.status === 401) {
@@ -571,7 +688,7 @@
       setConn("bad", "Offline");
     }
     polling = false;
-    if (!document.hidden) pollTimer = setTimeout(() => poll(), 3000);
+    if (!document.hidden) pollTimer = setTimeout(() => poll(), testOn() ? 1500 : 3000);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room) poll(true); });
 
@@ -612,7 +729,7 @@
   const PT_PER_IN = 72;
   const f = n => (Math.round(n * 1000) / 1000).toString();
 
-  let print = { size: 2, unit: "in", paper: "letter" };
+  let print = { size: 2, unit: "in", paper: "letter", marks: true };
   try { Object.assign(print, JSON.parse(localStorage.getItem("anylinkPrint") || "{}")); } catch {}
   if (!PAPERS[print.paper]) print.paper = "letter";
   if (print.unit !== "in" && print.unit !== "cm") print.unit = "in";
@@ -686,12 +803,14 @@
     $("printSize").value = print.size;
     $("printUnit").value = print.unit;
     $("printPaper").value = print.paper;
+    $("printMarks").checked = print.marks !== false;
     $("printSize").step = print.unit === "cm" ? "0.5" : "0.25";
     renderPrintInfo();
   }
   function savePrint() { localStorage.setItem("anylinkPrint", JSON.stringify(print)); }
 
   $("printSize").addEventListener("input", () => { print.size = $("printSize").value; savePrint(); renderPrintInfo(); });
+  $("printMarks").addEventListener("change", () => { print.marks = $("printMarks").checked; savePrint(); });
   $("printPaper").addEventListener("change", () => { print.paper = $("printPaper").value; savePrint(); renderPrintInfo(); });
   $("printUnit").addEventListener("change", () => {
     const next = $("printUnit").value;
@@ -803,11 +922,12 @@
   }
   const sizeLabel = () => `${String(parseFloat(print.size)).replace(".", "-")}${print.unit}`;
 
+  const numberOf = code => state.codes.indexOf(code) + 1;
   function downloadOne(code, kind) {
     const err = sizeError();
     if (err) { toast(err, true); return; }
     const matrix = qrMatrix(linkFor(code));
-    const name = `any-link-${room.tag}${code}-${sizeLabel()}`;
+    const name = `any-link-code-${numberOf(code)}-${sizeLabel()}`;
     if (kind === "pdf") {
       const S = sizePoints();
       saveBlob(buildPdf([{ w: S, h: S, content: codeOps(matrix, 0, 0, S) }]), name + ".pdf");
@@ -832,9 +952,9 @@
       const col = pos % L.cols, row = Math.floor(pos / L.cols);
       const x = x0 + col * (L.S + GUTTER);
       const y = L.P.h - (yTop0 + row * (L.S + GUTTER)) - L.S;
-      pages[pi].content += codeOps(qrMatrix(linkFor(c)), x, y, L.S) + cutMarks(x, y, L.S);
+      pages[pi].content += codeOps(qrMatrix(linkFor(c)), x, y, L.S) + (print.marks !== false ? cutMarks(x, y, L.S) : "");
     });
-    saveBlob(buildPdf(pages), `any-link-${room.tag}-sheet-${sizeLabel()}-${print.paper}.pdf`);
+    saveBlob(buildPdf(pages), `any-link-sheet-${sizeLabel()}-${print.paper}.pdf`);
     toast(`Sheet saved: ${state.codes.length} codes on ${pages.length} page${pages.length === 1 ? "" : "s"}.`);
   };
 

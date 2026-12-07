@@ -10,10 +10,16 @@ Free QR code force tool for magicians. Runs on Cloudflare Pages with a D1 databa
    The variable name must be `DB`. Pick the database from step 1.
 4. Redeploy the project (Deployments, then the three dots, then Retry deployment).
 
+## Updating an existing database
+
+If you set up before test mode was added, run `migrate-test-mode.sql` in the D1 console once.
+Everything keeps working until you do. Only test mode needs it.
+
 ## Layout
 
 - `index.html` front page
 - `panel/index.html` control panel
 - `functions/[[path]].js` scan links: the first 4 characters are the room, the last 6 are the code
 - `functions/api/` calls the control panel uses
-- `schema.sql` database setup
+- `schema.sql` database setup for new installs
+- `migrate-test-mode.sql` one-time update for databases made before test mode
