@@ -28,15 +28,18 @@
     background: var(--bg); color: var(--text);
     padding: 20px 16px 80px; max-width: 640px; margin: 0 auto; line-height: 1.4;
   }
+  [hidden] { display: none !important; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
   h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
   .conn { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--faint); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
   .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.bad { background: var(--danger); }
 
   section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
   h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.6px; color: var(--faint); margin-bottom: 12px; }
   .sub { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .lead { font-size: 14px; color: var(--dim); margin-bottom: 14px; }
 
   /* Live */
   .counter-row { display: flex; align-items: baseline; gap: 12px; }
@@ -56,7 +59,7 @@
 
   /* Assignments */
   .rows { display: flex; flex-direction: column; }
-  .row { display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .row { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
   .row:first-child { border-top: none; padding-top: 0; }
   .row .id { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
   .row .url { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -79,6 +82,7 @@
     padding: 11px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
   .btn.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 600; }
   .btn.ghost:hover { border-color: var(--faint); }
   .btn.danger { background: var(--danger); color: #1c0a07; }
@@ -99,9 +103,19 @@
   .set-notes { font-size: 13px; color: var(--dim); margin-top: 6px; white-space: pre-wrap; }
   .set-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
-  /* Code links */
-  .linkbox { display: flex; gap: 8px; align-items: stretch; }
-  .linkbox .link { flex: 1; min-width: 0; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Codes */
+  .makerow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .makerow label { margin: 0; }
+  .codelist { display: flex; flex-direction: column; }
+  .code { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .code:first-child { border-top: none; }
+  .code .link { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .code .used { font-size: 11px; color: var(--faint); }
+  .keybox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; word-break: break-all; margin-bottom: 10px; }
+
+  /* Welcome */
+  .welcome h2 { margin-bottom: 8px; }
+  .or { text-align: center; color: var(--faint); font-size: 12px; margin: 16px 0; }
 
   /* Dialog */
   dialog { margin: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); padding: 22px; width: min(420px, 92vw); }
@@ -126,8 +140,24 @@
 
 <header>
   <h1>Any Link</h1>
-  <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></div>
+  <div class="conn"><span class="dot" id="connDot"></span><span id="connText"></span></div>
 </header>
+
+<!-- WELCOME (no room on this device yet) -->
+<div id="welcome" hidden>
+  <section class="welcome">
+    <h2>Your room</h2>
+    <p class="lead">Any Link gives you a private room with its own codes, links and counter. No account needed. Your room is tied to a recovery key that only you hold.</p>
+    <button class="btn" id="createRoom">Create my room</button>
+    <div class="or">or</div>
+    <label for="restoreKey">I already have a recovery key</label>
+    <input type="text" id="restoreKey" placeholder="Paste it here" autocomplete="off" spellcheck="false">
+    <div class="err" id="restoreErr"></div>
+    <button class="btn ghost" id="restoreBtn">Restore my room</button>
+  </section>
+</div>
+
+<div id="app" hidden>
 
 <!-- LIVE -->
 <section>
@@ -173,6 +203,19 @@
   <div class="sub">Each misdirection link is handed out once. If they run out, a random one is reused so nobody sees an error.</div>
 </section>
 
+<!-- CODES -->
+<section>
+  <h2>Your codes</h2>
+  <div class="makerow">
+    <label for="makeCount">Make</label>
+    <input type="number" id="makeCount" min="1" max="50" value="6" inputmode="numeric">
+    <button class="btn" id="makeCodes">Make codes</button>
+    <button class="btn ghost" id="copyAll">Copy all links</button>
+  </div>
+  <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then turn each link into a QR code.</div></div>
+  <div class="sub">Only codes made here will work, so nobody can use up your places in the order with made-up links. Each code keeps its link for the whole performance.</div>
+</section>
+
 <!-- SETLISTS -->
 <section>
   <h2>Setlists</h2>
@@ -181,25 +224,32 @@
     <button class="btn ghost" id="newSet">Save as new setlist</button>
     <button class="btn ghost" id="updateSet" style="display:none">Update active setlist</button>
   </div>
+  <div class="sub">Setlists are saved in this browser only. Use the backup below to move them or keep them safe.</div>
 </section>
 
-<!-- CODE LINKS -->
+<!-- BACKUP -->
 <section>
-  <h2>Code links</h2>
-  <div class="linkbox">
-    <div class="link" id="linkText"></div>
-    <button class="btn ghost" id="copyLink">Copy</button>
-    <button class="btn" id="newId">New ID</button>
+  <h2>Recovery and backup</h2>
+  <div class="lead">Your recovery key is the only way back into this room on a new phone or after clearing your browser. Keep it somewhere safe. There is no reset if it is lost, and rooms unused for 6 months are deleted.</div>
+  <div class="actions">
+    <button class="btn ghost" id="showKey">Show recovery key</button>
+    <button class="btn ghost" id="exportSets">Back up setlists</button>
+    <button class="btn ghost" id="importSets">Restore setlists</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
-  <div class="sub">Each QR code needs its own ID. Any ID works, no need to register it first.</div>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn danger-ghost small" id="leaveRoom">Leave this room on this device</button>
+  </div>
 </section>
 
 <!-- RESET -->
 <section>
   <h2>Reset</h2>
   <button class="btn danger-ghost" id="reset">Reset performance</button>
-  <div class="sub">Clears every code's assigned link and sets the counter back to zero.</div>
+  <div class="sub">Clears every code's assigned link and sets the counter back to zero. Your codes stay, so printed codes keep working.</div>
 </section>
+
+</div>
 
 <dialog id="dlg">
   <h3 id="dlgTitle"></h3>
@@ -213,28 +263,18 @@
 </dialog>
 <div class="toast" id="toast"></div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getFirestore, doc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-  const app = initializeApp({
-    apiKey: "AIzaSyBu9bzNNRLjivlSBBwLx22sGdimMJEqUFc",
-    authDomain: "qr-code-trick.firebaseapp.com",
-    projectId: "qr-code-trick",
-    storageBucket: "qr-code-trick.firebasestorage.app",
-    messagingSenderId: "285016059442",
-    appId: "1:285016059442:web:45d4286346aee3ae94162b"
-  });
-  const db = getFirestore(app);
-
+<script>
+(() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const lines = t => String(t || "").split("\n").map(s => s.trim()).filter(Boolean);
 
-  let liveConfig = null;
-  let count = 0;
-  let assignments = [];
-  let presets = JSON.parse(localStorage.getItem("magicPresets") || "[]");
+  let room = null;                       // { tag, key } for this browser
+  try { room = JSON.parse(localStorage.getItem("anylinkRoom") || "null"); } catch {}
+  let state = { config: null, counter: 0, assignments: [], codes: [] };
+  let firstStatus = true;
+  let presets = [];
+  try { presets = JSON.parse(localStorage.getItem("magicPresets") || "[]"); } catch {}
   let activeId = localStorage.getItem("magicActivePreset") || null;
 
   /* ───────── Toast and dialog ───────── */
@@ -247,7 +287,7 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
   }
 
-  function ask({ title, text = "", field = null, value = "", okLabel = "OK", danger = false, validate }) {
+  function ask({ title, text = "", field = null, value = "", okLabel = "OK", cancelLabel = "Cancel", danger = false, validate }) {
     return new Promise(resolve => {
       const dlg = $("dlg"), box = $("dlgField"), err = $("dlgErr"), ok = $("dlgOk"), cancel = $("dlgCancel");
       $("dlgTitle").textContent = title;
@@ -263,6 +303,7 @@
         box.appendChild(input);
       }
       ok.textContent = okLabel;
+      cancel.textContent = cancelLabel;
       ok.className = "btn" + (danger ? " danger" : "");
       const finish = v => {
         ok.onclick = cancel.onclick = dlg.oncancel = null;
@@ -282,6 +323,60 @@
     });
   }
 
+  async function copyText(text, doneMsg = "Copied.") {
+    try { await navigator.clipboard.writeText(text); toast(doneMsg); }
+    catch { await ask({ title: "Copy this", field: "textarea", value: text, okLabel: "Done", cancelLabel: "Close" }); }
+  }
+
+  /* ───────── Server calls ───────── */
+  async function api(path, { method = "GET", body, auth = true } = {}) {
+    const headers = {};
+    if (auth && room) { headers["X-Room"] = room.tag; headers["X-Key"] = room.key; }
+    if (body) headers["Content-Type"] = "application/json";
+    const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || ("Something went wrong (" + res.status + ")")); e.status = res.status; throw e; }
+    return data;
+  }
+
+  function saveRoom(r) { room = r; localStorage.setItem("anylinkRoom", JSON.stringify(r)); }
+  const recoveryKey = () => room.tag + "." + room.key;
+
+  /* ───────── Welcome ───────── */
+  $("createRoom").onclick = async () => {
+    $("createRoom").disabled = true;
+    try {
+      const r = await api("/api/rooms", { method: "POST", auth: false });
+      saveRoom(r);
+      await ask({
+        title: "Save your recovery key",
+        text: "This is the only way back into your room on another phone or after clearing your browser. Copy it somewhere safe now. You can show it again later from Recovery and backup.",
+        field: "text", value: recoveryKey(), okLabel: "I saved it", cancelLabel: "Copy it"
+      }).then(v => { if (v === null) return copyText(recoveryKey(), "Recovery key copied."); });
+      start();
+    } catch (e) {
+      toast(e.message, true);
+    } finally { $("createRoom").disabled = false; }
+  };
+
+  $("restoreBtn").onclick = async () => {
+    const raw = $("restoreKey").value.trim();
+    const m = raw.match(/^([a-z0-9]{4})\.([a-z0-9]{16,64})$/i);
+    if (!m) { $("restoreErr").textContent = "That doesn't look like a recovery key."; return; }
+    $("restoreErr").textContent = "";
+    const candidate = { tag: m[1].toLowerCase(), key: m[2] };
+    const prev = room;
+    room = candidate;
+    try {
+      await api("/api/status");
+      saveRoom(candidate);
+      start();
+    } catch (e) {
+      room = prev;
+      $("restoreErr").textContent = e.status === 401 ? "That key wasn't accepted. Check it and try again." : e.message;
+    }
+  };
+
   /* ───────── Form helpers ───────── */
   function formSnap() {
     return {
@@ -292,16 +387,13 @@
   }
   const normSnap = o => ({ proofCount: o.proofCount || 3, randomUrls: lines(o.randomUrls).join("\n"), mainUrls: lines(o.mainUrls).join("\n") });
   const sameSnap = (a, b) => a.proofCount === b.proofCount && a.randomUrls === b.randomUrls && a.mainUrls === b.mainUrls;
-
   function fillForm(o) {
     $("proofCount").value = o.proofCount || 3;
     $("randomUrls").value = o.randomUrls || "";
     $("mainUrls").value = o.mainUrls || "";
   }
-
-  function configAsSnap(c) {
-    return { proofCount: c.proofCount || 3, randomUrls: (c.randomUrls || []).join("\n"), mainUrls: (c.mainUrls || []).join("\n") };
-  }
+  const configAsSnap = c => ({ proofCount: c.proofCount || 3, randomUrls: (c.randomUrls || []).join("\n"), mainUrls: (c.mainUrls || []).join("\n") });
+  const hasLiveConfig = () => state.config && (state.config.randomUrls.length || state.config.mainUrls.length);
 
   /* ───────── Go live ───────── */
   async function goLive(label = "Live") {
@@ -311,8 +403,9 @@
     const bad = [...random, ...main].find(u => !/^https?:\/\/\S+$/i.test(u));
     if (bad) { toast("Every link must start with http:// or https://. Check: " + bad.slice(0, 40), true); return false; }
     try {
-      await setDoc(doc(db, "settings", "config"), { proofCount: snap.proofCount, randomUrls: random, mainUrls: main });
+      await api("/api/config", { method: "PUT", body: { proofCount: snap.proofCount, randomUrls: random, mainUrls: main } });
       toast(label);
+      await poll(true);
       return true;
     } catch (e) {
       toast("Could not go live: " + e.message, true);
@@ -321,48 +414,58 @@
   }
   $("goLive").onclick = () => goLive("Live");
 
-  /* ───────── Live display ───────── */
-  function phaseOf(scanIndex) {
-    const proof = liveConfig?.proofCount || 3;
-    const main = (liveConfig?.mainUrls || []).length;
-    if (scanIndex < proof) return "cred";
-    if (scanIndex < proof + main) return "force";
+  /* ───────── Rendering ───────── */
+  function phaseOf(i) {
+    const proof = state.config?.proofCount || 3;
+    const main = (state.config?.mainUrls || []).length;
+    if (i < proof) return "cred";
+    if (i < proof + main) return "force";
     return "done";
   }
 
   function renderLive() {
-    $("count").textContent = count;
-    const pill = { cred: ["cred", "Credibility"], force: ["force", "The Force"], done: ["done", "Finishing"] };
-    if (!liveConfig) { $("phase").textContent = "Nothing is live yet."; $("bar").innerHTML = ""; return; }
-    const proof = liveConfig.proofCount || 3;
-    const main = (liveConfig.mainUrls || []).length;
-    const ph = phaseOf(count);
+    $("count").textContent = state.counter;
+    const names = { cred: "Credibility", force: "The Force", done: "Finishing" };
+    if (!hasLiveConfig()) { $("phase").textContent = "Nothing is live yet."; $("bar").innerHTML = ""; return; }
+    const proof = state.config.proofCount || 3;
+    const main = state.config.mainUrls.length;
+    const ph = phaseOf(state.counter);
     let text;
-    if (ph === "cred") text = `Scan ${count + 1} of ${proof}`;
-    else if (ph === "force") text = `Reveal ${count - proof + 1} of ${main}`;
+    if (ph === "cred") text = `Scan ${state.counter + 1} of ${proof}`;
+    else if (ph === "force") text = `Reveal ${state.counter - proof + 1} of ${main}`;
     else text = "Reveals finished. Back to random links.";
-    $("phase").innerHTML = `<span class="pill ${pill[ph][0]}">${pill[ph][1]}</span><span>${esc(text)}</span>`;
+    $("phase").innerHTML = `<span class="pill ${ph}">${names[ph]}</span><span>${esc(text)}</span>`;
     let bar = "";
-    for (let i = 0; i < proof + main; i++) {
-      const kind = i < proof ? "cred" : "force";
-      bar += `<i class="${kind}${i < count ? " on" : ""}"></i>`;
-    }
+    for (let i = 0; i < proof + main; i++) bar += `<i class="${i < proof ? "cred" : "force"}${i < state.counter ? " on" : ""}"></i>`;
     $("bar").innerHTML = bar;
   }
 
   function renderRows() {
     const box = $("rows");
-    if (!assignments.length) { box.innerHTML = '<div class="empty">No codes scanned yet.</div>'; return; }
+    if (!state.assignments.length) { box.innerHTML = '<div class="empty">No codes scanned yet.</div>'; return; }
     const names = { cred: "Cred", force: "Force", done: "Extra" };
-    box.innerHTML = [...assignments].sort((a, b) => b.scanCount - a.scanCount).map(a => {
-      const ph = phaseOf(a.scanCount);
-      const rescans = a.rescanCount > 0 ? `<span class="pill done">${a.rescanCount + 1}x</span>` : "";
+    box.innerHTML = state.assignments.map(a => {
+      const ph = phaseOf(a.scanIndex);
+      const rescans = a.rescans > 0 ? `<span class="pill done">${a.rescans + 1}x</span>` : "";
       return `<div class="row">
-        <div class="id">${esc(a.id)}</div>
+        <div class="id">${esc(room.tag + a.code)}</div>
         <div class="url">${esc(a.url)}</div>
-        <div class="meta">${rescans}<span class="pill ${ph}">${names[ph]}</span><span>#${a.scanCount + 1}</span></div>
+        <div class="meta">${rescans}<span class="pill ${ph}">${names[ph]}</span><span>#${a.scanIndex + 1}</span></div>
       </div>`;
     }).join("");
+  }
+
+  const linkFor = code => `${location.origin}/${room.tag}${code}`;
+
+  function renderCodes() {
+    const box = $("codeList");
+    if (!state.codes.length) { box.innerHTML = '<div class="empty">No codes yet. Make some, then turn each link into a QR code.</div>'; return; }
+    const scanned = new Set(state.assignments.map(a => a.code));
+    box.innerHTML = state.codes.map(c => `<div class="code">
+        <div class="link">${esc(location.host + "/" + room.tag + c)}</div>
+        ${scanned.has(c) ? '<span class="used">scanned</span>' : ""}
+        <button class="btn ghost small" data-copy="${esc(c)}">Copy</button>
+      </div>`).join("");
   }
 
   function renderHints() {
@@ -375,14 +478,14 @@
   function renderDirty() {
     const cur = formSnap();
     const empty = !cur.randomUrls && !cur.mainUrls;
-    const isLive = liveConfig && sameSnap(cur, normSnap(configAsSnap(liveConfig)));
+    const isLive = hasLiveConfig() && sameSnap(cur, normSnap(configAsSnap(state.config)));
     $("dirty").classList.toggle("show", !isLive && !empty);
     $("synced").classList.toggle("show", !!isLive);
     const active = presets.find(p => p.id === activeId);
     $("updateSet").style.display = active && !sameSnap(cur, normSnap(active)) ? "inline-block" : "none";
   }
 
-  function refresh() { renderLive(); renderRows(); renderHints(); renderDirty(); }
+  function refresh() { renderLive(); renderRows(); renderCodes(); renderHints(); renderDirty(); }
 
   ["proofCount", "randomUrls", "mainUrls"].forEach(id => $(id).addEventListener("input", () => { renderHints(); renderDirty(); }));
 
@@ -394,44 +497,122 @@
     if (ok) { $(id).value = ""; renderHints(); renderDirty(); }
   });
 
-  /* ───────── Firebase listeners ───────── */
-  let firstConfig = true;
-  onSnapshot(doc(db, "settings", "config"), snap => {
-    $("connDot").classList.add("on"); $("connText").textContent = "Connected";
-    liveConfig = snap.exists() ? snap.data() : null;
-    if (firstConfig) {
-      firstConfig = false;
-      if (liveConfig) fillForm(configAsSnap(liveConfig));
+  /* ───────── Polling ───────── */
+  let pollTimer = null;
+  let polling = false;
+
+  function setConn(kind, text) {
+    $("connDot").className = "dot" + (kind ? " " + kind : "");
+    $("connText").textContent = text;
+  }
+
+  async function poll(now = false) {
+    if (polling && !now) return;
+    polling = true;
+    clearTimeout(pollTimer);
+    try {
+      const s = await api("/api/status");
+      state = s;
+      if (firstStatus) { firstStatus = false; if (hasLiveConfig()) fillForm(configAsSnap(s.config)); }
+      setConn("on", "Room " + s.tag);
+      refresh();
+    } catch (e) {
+      if (e.status === 401) {
+        setConn("bad", "Key not accepted");
+        polling = false;
+        return; // stop polling
+      }
+      setConn("bad", "Offline");
     }
-    refresh();
-  }, () => { $("connDot").classList.remove("on"); $("connText").textContent = "Offline"; });
+    polling = false;
+    if (!document.hidden) pollTimer = setTimeout(() => poll(), 3000);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && room) poll(true); });
 
-  onSnapshot(doc(db, "settings", "counter"), snap => {
-    count = snap.exists() ? (snap.data().count || 0) : 0;
-    renderLive(); renderRows();
+  /* ───────── Codes ───────── */
+  $("makeCodes").onclick = async () => {
+    const count = Math.max(1, Math.min(50, parseInt($("makeCount").value) || 1));
+    $("makeCodes").disabled = true;
+    try {
+      const r = await api("/api/codes", { method: "POST", body: { count } });
+      toast(`Made ${r.made.length} code${r.made.length === 1 ? "" : "s"}.`);
+      await poll(true);
+    } catch (e) { toast(e.message, true); }
+    finally { $("makeCodes").disabled = false; }
+  };
+  $("codeList").addEventListener("click", e => {
+    const b = e.target.closest("button[data-copy]");
+    if (b) copyText(linkFor(b.dataset.copy), "Link copied.");
   });
-
-  onSnapshot(collection(db, "assignments"), snap => {
-    assignments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderRows();
-  });
+  $("copyAll").onclick = () => {
+    if (!state.codes.length) { toast("Make some codes first.", true); return; }
+    copyText(state.codes.map(linkFor).join("\n"), "All links copied.");
+  };
 
   /* ───────── Reset ───────── */
   $("reset").onclick = async () => {
-    const ok = await ask({ title: "Reset performance?", text: "This clears every code's assigned link and sets the counter back to zero. It cannot be undone.", okLabel: "Reset", danger: true });
+    const ok = await ask({ title: "Reset performance?", text: "This clears every code's assigned link and sets the counter back to zero. Your codes stay. It cannot be undone.", okLabel: "Reset", danger: true });
     if (!ok) return;
     try {
-      const [a, p] = await Promise.all([getDocs(collection(db, "assignments")), getDocs(collection(db, "proofScans"))]);
-      await Promise.all([
-        ...a.docs.map(d => deleteDoc(doc(db, "assignments", d.id))),
-        ...p.docs.map(d => deleteDoc(doc(db, "proofScans", d.id)))
-      ]);
-      await setDoc(doc(db, "settings", "counter"), { count: 0 });
-      await setDoc(doc(db, "settings", "usedUrls"), { urls: [] });
+      await api("/api/reset", { method: "POST" });
       toast("The room is clear. Ready when you are.");
-    } catch (e) {
-      toast("Reset failed: " + e.message, true);
-    }
+      await poll(true);
+    } catch (e) { toast("Reset failed: " + e.message, true); }
+  };
+
+  /* ───────── Recovery and backup ───────── */
+  $("showKey").onclick = () => ask({
+    title: "Your recovery key",
+    text: "Anyone with this key can change your room. Keep it private and keep a copy somewhere safe.",
+    field: "text", value: recoveryKey(), okLabel: "Copy key", cancelLabel: "Close"
+  }).then(v => { if (v !== null) copyText(recoveryKey(), "Recovery key copied."); });
+
+  $("leaveRoom").onclick = async () => {
+    const ok = await ask({
+      title: "Leave this room on this device?",
+      text: "This only removes the key from this browser. Your room stays online and you can get back in with your recovery key. Make sure you have it saved first.",
+      okLabel: "Leave room", danger: true
+    });
+    if (!ok) return;
+    localStorage.removeItem("anylinkRoom");
+    location.reload();
+  };
+
+  $("exportSets").onclick = () => {
+    if (!presets.length) { toast("No setlists to back up yet.", true); return; }
+    const blob = new Blob([JSON.stringify({ anylinkSetlists: 1, presets }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "any-link-setlists.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast("Setlists saved to a file.");
+  };
+  $("importSets").onclick = () => $("importFile").click();
+  $("importFile").onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const list = Array.isArray(data) ? data : data.presets;
+      if (!Array.isArray(list)) throw new Error("bad");
+      let added = 0;
+      for (const p of list) {
+        if (!p || typeof p.name !== "string") continue;
+        let name = p.name.slice(0, 80), n = 2;
+        while (nameTaken(name)) name = `${p.name.slice(0, 70)} (${n++})`;
+        presets.push({
+          id: newId(), name, savedAt: p.savedAt || new Date().toISOString(),
+          proofCount: parseInt(p.proofCount) || 3,
+          randomUrls: String(p.randomUrls || ""), mainUrls: String(p.mainUrls || ""),
+          notes: p.notes ? String(p.notes) : ""
+        });
+        added++;
+      }
+      savePresets(); renderSets();
+      toast(added ? `Restored ${added} setlist${added === 1 ? "" : "s"}.` : "No setlists found in that file.", !added);
+    } catch { toast("That file isn't an Any Link backup.", true); }
   };
 
   /* ───────── Setlists ───────── */
@@ -469,8 +650,7 @@
   $("sets").addEventListener("click", e => {
     const btn = e.target.closest("button[data-act]");
     if (!btn) return;
-    const fn = { load: loadSet, rename: renameSet, notes: notesSet, copy: copySet, delete: deleteSet }[btn.dataset.act];
-    fn(btn.dataset.id);
+    ({ load: loadSet, rename: renameSet, notes: notesSet, copy: copySet, delete: deleteSet })[btn.dataset.act](btn.dataset.id);
   });
 
   async function loadSet(id) {
@@ -547,27 +727,19 @@
     savePresets(); renderSets(); toast("Setlist updated.");
   };
 
-  /* ───────── Code links ───────── */
-  const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // no look-alike characters
-  function makeId() {
-    const out = new Uint32Array(8);
-    crypto.getRandomValues(out);
-    return Array.from(out, n => ALPHABET[n % ALPHABET.length]).join("");
+  /* ───────── Start ───────── */
+  function start() {
+    $("welcome").hidden = true;
+    $("app").hidden = false;
+    firstStatus = true;
+    renderSets();
+    setConn("", "Connecting");
+    poll(true);
   }
-  let currentLink = "";
-  function newLink() {
-    currentLink = `${location.origin}/${makeId()}`;
-    $("linkText").textContent = currentLink;
-  }
-  $("newId").onclick = newLink;
-  $("copyLink").onclick = async () => {
-    try { await navigator.clipboard.writeText(currentLink); toast("Link copied."); }
-    catch { await ask({ title: "Copy this link", field: "text", value: currentLink, okLabel: "Done" }); }
-  };
 
-  newLink();
-  renderSets();
-  refresh();
+  if (room && room.tag && room.key) start();
+  else { $("welcome").hidden = false; setConn("", ""); }
+})();
 </script>
 </body>
 </html>
