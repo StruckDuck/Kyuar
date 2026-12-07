@@ -111,6 +111,20 @@
   .code:first-child { border-top: none; }
   .code .link { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .code .used { font-size: 11px; color: var(--faint); }
+  .print { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .print-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .print-row > div { display: flex; flex-direction: column; gap: 6px; }
+  .print-row label { margin: 0; font-size: 12px; }
+  .print select, .print input[type="number"] {
+    background: var(--card); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 11px; border-radius: 10px; font-size: 14px; font-family: inherit; width: auto;
+  }
+  .print input[type="number"] { width: 84px; }
+  .print select:focus, .print input:focus { outline: none; border-color: var(--force); }
+  .printinfo { font-size: 12px; color: var(--dim); margin-top: 10px; }
+  .printinfo.warn { color: var(--force); }
+  .sheetrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .code .btns { display: flex; gap: 6px; }
   .keybox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; word-break: break-all; margin-bottom: 10px; }
 
   /* Welcome */
@@ -212,7 +226,34 @@
     <button class="btn" id="makeCodes">Make codes</button>
     <button class="btn ghost" id="copyAll">Copy all links</button>
   </div>
-  <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then turn each link into a QR code.</div></div>
+
+  <div class="print">
+    <div class="print-row">
+      <div>
+        <label for="printSize">Printed size (code plus border)</label>
+        <div style="display:flex;gap:8px">
+          <input type="number" id="printSize" min="0.1" step="0.25" inputmode="decimal">
+          <select id="printUnit"><option value="in">inches</option><option value="cm">cm</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="printPaper">Sheet paper</label>
+        <select id="printPaper">
+          <option value="letter">Letter (8.5 x 11 in)</option>
+          <option value="tabloid">Tabloid (11 x 17 in)</option>
+          <option value="a4">A4 (210 x 297 mm)</option>
+          <option value="a3">A3 (297 x 420 mm)</option>
+        </select>
+      </div>
+    </div>
+    <div class="printinfo" id="printInfo"></div>
+    <div class="sheetrow">
+      <button class="btn" id="downloadSheet">Download sheet (PDF)</button>
+      <span class="sub" id="sheetInfo" style="margin:0"></span>
+    </div>
+  </div>
+
+  <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then download them as QR codes.</div></div>
   <div class="sub">Only codes made here will work, so nobody can use up your places in the order with made-up links. Each code keeps its link for the whole performance.</div>
 </section>
 
@@ -263,6 +304,7 @@
 </dialog>
 <div class="toast" id="toast"></div>
 
+<script src="qr.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -459,12 +501,16 @@
 
   function renderCodes() {
     const box = $("codeList");
-    if (!state.codes.length) { box.innerHTML = '<div class="empty">No codes yet. Make some, then turn each link into a QR code.</div>'; return; }
+    if (!state.codes.length) { box.innerHTML = '<div class="empty">No codes yet. Make some, then download them as QR codes.</div>'; return; }
     const scanned = new Set(state.assignments.map(a => a.code));
     box.innerHTML = state.codes.map(c => `<div class="code">
-        <div class="link">${esc(location.host + "/" + room.tag + c)}</div>
+        <div class="link">${esc(room.tag + c)}</div>
         ${scanned.has(c) ? '<span class="used">scanned</span>' : ""}
-        <button class="btn ghost small" data-copy="${esc(c)}">Copy</button>
+        <div class="btns">
+          <button class="btn ghost small" data-copy="${esc(c)}">Copy</button>
+          <button class="btn ghost small" data-pdf="${esc(c)}">PDF</button>
+          <button class="btn ghost small" data-png="${esc(c)}">PNG</button>
+        </div>
       </div>`).join("");
   }
 
@@ -485,7 +531,7 @@
     $("updateSet").style.display = active && !sameSnap(cur, normSnap(active)) ? "inline-block" : "none";
   }
 
-  function refresh() { renderLive(); renderRows(); renderCodes(); renderHints(); renderDirty(); }
+  function refresh() { renderLive(); renderRows(); renderCodes(); renderHints(); renderDirty(); if (typeof renderPrintInfo === 'function') renderPrintInfo(); }
 
   ["proofCount", "randomUrls", "mainUrls"].forEach(id => $(id).addEventListener("input", () => { renderHints(); renderDirty(); }));
 
@@ -541,12 +587,255 @@
     finally { $("makeCodes").disabled = false; }
   };
   $("codeList").addEventListener("click", e => {
-    const b = e.target.closest("button[data-copy]");
-    if (b) copyText(linkFor(b.dataset.copy), "Link copied.");
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.copy) copyText(linkFor(b.dataset.copy), "Link copied.");
+    else if (b.dataset.pdf) downloadOne(b.dataset.pdf, "pdf");
+    else if (b.dataset.png) downloadOne(b.dataset.png, "png");
   });
   $("copyAll").onclick = () => {
     if (!state.codes.length) { toast("Make some codes first.", true); return; }
     copyText(state.codes.map(linkFor).join("\n"), "All links copied.");
+  };
+
+
+  /* ───────── QR printing ───────── */
+  const PAPERS = {
+    letter:  { w: 612,    h: 792 },
+    tabloid: { w: 792,    h: 1224 },
+    a4:      { w: 595.28, h: 841.89 },
+    a3:      { w: 841.89, h: 1190.55 }
+  };
+  const QUIET = 4;          // white border, in squares, on every side (the standard scanners expect)
+  const MARGIN = 36;        // page margin: 0.5 in
+  const GUTTER = 14.4;      // space between codes on the sheet: 0.2 in
+  const PT_PER_IN = 72;
+  const f = n => (Math.round(n * 1000) / 1000).toString();
+
+  let print = { size: 2, unit: "in", paper: "letter" };
+  try { Object.assign(print, JSON.parse(localStorage.getItem("anylinkPrint") || "{}")); } catch {}
+  if (!PAPERS[print.paper]) print.paper = "letter";
+  if (print.unit !== "in" && print.unit !== "cm") print.unit = "in";
+
+  const toInches = v => print.unit === "cm" ? v / 2.54 : v;
+  const sizeInches = () => toInches(parseFloat(print.size));
+  const sizePoints = () => sizeInches() * PT_PER_IN;
+  const fmtLen = inches => print.unit === "cm" ? (inches * 2.54).toFixed(2) + " cm" : inches.toFixed(2) + " in";
+
+  function qrMatrix(text) {
+    const qr = qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    const rows = [];
+    for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(qr.isDark(r, c)); rows.push(row); }
+    return rows;
+  }
+
+  // Size problems that stop a download. Returns "" if fine.
+  function sizeError() {
+    const s = parseFloat(print.size);
+    if (!(s > 0)) return "Enter a size.";
+    const inches = toInches(s);
+    if (inches < 0.3) return "That size is too small.";
+    if (inches > 17) return "That size is too big.";
+    return "";
+  }
+
+  function layout() {
+    const S = sizePoints(), P = PAPERS[print.paper];
+    const cols = Math.floor((P.w - 2 * MARGIN + GUTTER) / (S + GUTTER));
+    const rows = Math.floor((P.h - 2 * MARGIN + GUTTER) / (S + GUTTER));
+    return { S, P, cols, rows, per: Math.max(0, cols) * Math.max(0, rows) };
+  }
+
+  function renderPrintInfo() {
+    const info = $("printInfo");
+    const err = sizeError();
+    $("downloadSheet").disabled = true;
+    $("sheetInfo").textContent = "";
+    if (err) { info.className = "printinfo warn"; info.textContent = err; return; }
+
+    const inches = sizeInches();
+    const N = 21 + 8; // a typical code; the real count depends on the link, and is shown below once codes exist
+    let squares = N;
+    if (state.codes.length) {
+      try { squares = qrMatrix(linkFor(state.codes[0])).length + 2 * QUIET; } catch {}
+    }
+    const border = inches * QUIET / squares;
+    const mm = inches * 25.4 / squares;
+    let text = `Prints ${fmtLen(inches)} wide: the code is ${fmtLen(inches - 2 * border)} with a ${fmtLen(border)} white border all round. Each square is ${mm.toFixed(2)} mm.`;
+    let warn = false;
+    if (mm < 0.5) { text += " That is small, so it may be hard to scan. Try a bigger size."; warn = true; }
+    info.className = "printinfo" + (warn ? " warn" : "");
+    info.textContent = text;
+
+    const L = layout();
+    if (L.per < 1) {
+      $("sheetInfo").textContent = "That size doesn't fit on this paper.";
+    } else if (!state.codes.length) {
+      $("sheetInfo").textContent = "Make codes to build a sheet.";
+    } else {
+      const pages = Math.ceil(state.codes.length / L.per);
+      $("sheetInfo").textContent = `${state.codes.length} code${state.codes.length === 1 ? "" : "s"}, ${L.per} per page, ${pages} page${pages === 1 ? "" : "s"}.`;
+      $("downloadSheet").disabled = false;
+    }
+  }
+
+  function loadPrintControls() {
+    $("printSize").value = print.size;
+    $("printUnit").value = print.unit;
+    $("printPaper").value = print.paper;
+    $("printSize").step = print.unit === "cm" ? "0.5" : "0.25";
+    renderPrintInfo();
+  }
+  function savePrint() { localStorage.setItem("anylinkPrint", JSON.stringify(print)); }
+
+  $("printSize").addEventListener("input", () => { print.size = $("printSize").value; savePrint(); renderPrintInfo(); });
+  $("printPaper").addEventListener("change", () => { print.paper = $("printPaper").value; savePrint(); renderPrintInfo(); });
+  $("printUnit").addEventListener("change", () => {
+    const next = $("printUnit").value;
+    const cur = parseFloat(print.size);
+    if (cur > 0 && next !== print.unit) {
+      const inches = toInches(cur);
+      print.size = next === "cm" ? Math.round(inches * 2.54 * 100) / 100 : Math.round(inches * 100) / 100;
+    }
+    print.unit = next;
+    savePrint(); loadPrintControls();
+  });
+
+  /* PDF drawing: the code is drawn as shapes, so it stays sharp at any size */
+  function codeOps(matrix, x, y, S) {
+    const n = matrix.length, m = S / (n + 2 * QUIET), eps = m * 0.03;
+    let ops = "0 0 0 rg\n";
+    for (let r = 0; r < n; r++) {
+      let c = 0;
+      while (c < n) {
+        if (!matrix[r][c]) { c++; continue; }
+        const start = c;
+        while (c < n && matrix[r][c]) c++;
+        ops += `${f(x + (QUIET + start) * m)} ${f(y + S - (QUIET + r + 1) * m - eps / 2)} ${f((c - start) * m)} ${f(m + eps)} re\n`;
+      }
+    }
+    return ops + "f\n";
+  }
+
+  function cutMarks(x, y, S) {
+    const off = 2, len = 4;
+    let o = "0.55 G 0.3 w\n";
+    for (const [cx, dx] of [[x, -1], [x + S, 1]]) {
+      for (const [cy, dy] of [[y, -1], [y + S, 1]]) {
+        o += `${f(cx + dx * off)} ${f(cy)} m ${f(cx + dx * (off + len))} ${f(cy)} l S\n`;
+        o += `${f(cx)} ${f(cy + dy * off)} m ${f(cx)} ${f(cy + dy * (off + len))} l S\n`;
+      }
+    }
+    return o;
+  }
+
+  function buildPdf(pages) {
+    const objs = [];
+    objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+    let id = 3;
+    const kids = [];
+    for (const p of pages) {
+      const pageId = id++, contentId = id++;
+      kids.push(pageId + " 0 R");
+      objs[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(p.w)} ${f(p.h)}] /Contents ${contentId} 0 R /Resources << >> >>`;
+      objs[contentId] = `<< /Length ${p.content.length} >>\nstream\n${p.content}endstream`;
+    }
+    objs[2] = `<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages.length} >>`;
+    let out = "%PDF-1.4\n";
+    const offsets = [];
+    for (let i = 1; i < objs.length; i++) { offsets[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
+    const xref = out.length;
+    out += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+    for (let i = 1; i < objs.length; i++) out += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    return new Blob([out], { type: "application/pdf" });
+  }
+
+  /* PNG: 300 dpi, with the print size written into the file so it opens at the right size */
+  const CRC_TABLE = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function addPngDpi(png, dpi) {
+    const ppm = Math.round(dpi / 0.0254);
+    const chunk = new Uint8Array(21);
+    const dv = new DataView(chunk.buffer);
+    dv.setUint32(0, 9);
+    chunk.set([0x70, 0x48, 0x59, 0x73], 4);           // "pHYs"
+    dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+    dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+    const at = 33;                                      // right after the PNG header chunk
+    const out = new Uint8Array(png.length + chunk.length);
+    out.set(png.subarray(0, at), 0); out.set(chunk, at); out.set(png.subarray(at), at + chunk.length);
+    return out;
+  }
+  async function makePng(matrix, inches) {
+    const px = Math.max(100, Math.round(inches * 300));
+    const total = matrix.length + 2 * QUIET;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = px;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = "#000";
+    const edge = i => Math.round(i * px / total);
+    for (let r = 0; r < matrix.length; r++) {
+      let c = 0;
+      while (c < matrix.length) {
+        if (!matrix[r][c]) { c++; continue; }
+        const start = c;
+        while (c < matrix.length && matrix[r][c]) c++;
+        const x0 = edge(QUIET + start), x1 = edge(QUIET + c), y0 = edge(QUIET + r), y1 = edge(QUIET + r + 1);
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      }
+    }
+    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return new Blob([addPngDpi(bytes, 300)], { type: "image/png" });
+  }
+
+  function saveBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const sizeLabel = () => `${String(parseFloat(print.size)).replace(".", "-")}${print.unit}`;
+
+  function downloadOne(code, kind) {
+    const err = sizeError();
+    if (err) { toast(err, true); return; }
+    const matrix = qrMatrix(linkFor(code));
+    const name = `any-link-${room.tag}${code}-${sizeLabel()}`;
+    if (kind === "pdf") {
+      const S = sizePoints();
+      saveBlob(buildPdf([{ w: S, h: S, content: codeOps(matrix, 0, 0, S) }]), name + ".pdf");
+    } else {
+      makePng(matrix, sizeInches()).then(b => saveBlob(b, name + ".png")).catch(() => toast("Could not make the PNG.", true));
+    }
+  }
+
+  $("downloadSheet").onclick = () => {
+    const err = sizeError();
+    if (err) { toast(err, true); return; }
+    const L = layout();
+    if (L.per < 1) { toast("That size doesn't fit on this paper.", true); return; }
+    if (!state.codes.length) { toast("Make some codes first.", true); return; }
+    const gridW = L.cols * L.S + (L.cols - 1) * GUTTER;
+    const gridH = L.rows * L.S + (L.rows - 1) * GUTTER;
+    const x0 = (L.P.w - gridW) / 2, yTop0 = (L.P.h - gridH) / 2;
+    const pages = [];
+    state.codes.forEach((c, i) => {
+      const pi = Math.floor(i / L.per), pos = i % L.per;
+      if (!pages[pi]) pages[pi] = { w: L.P.w, h: L.P.h, content: "" };
+      const col = pos % L.cols, row = Math.floor(pos / L.cols);
+      const x = x0 + col * (L.S + GUTTER);
+      const y = L.P.h - (yTop0 + row * (L.S + GUTTER)) - L.S;
+      pages[pi].content += codeOps(qrMatrix(linkFor(c)), x, y, L.S) + cutMarks(x, y, L.S);
+    });
+    saveBlob(buildPdf(pages), `any-link-${room.tag}-sheet-${sizeLabel()}-${print.paper}.pdf`);
+    toast(`Sheet saved: ${state.codes.length} codes on ${pages.length} page${pages.length === 1 ? "" : "s"}.`);
   };
 
   /* ───────── Reset ───────── */
@@ -733,6 +1022,7 @@
     $("app").hidden = false;
     firstStatus = true;
     renderSets();
+    loadPrintControls();
     setConn("", "Connecting");
     poll(true);
   }
