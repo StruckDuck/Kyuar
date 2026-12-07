@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Any Link</title>
+<style>
+  :root {
+    --bg: #0c0d10;
+    --card: #15171c;
+    --card-2: #1b1e24;
+    --line: #272b33;
+    --text: #e9ebef;
+    --dim: #9aa1ac;
+    --faint: #626a77;
+    --cred: #5eb5a6;
+    --force: #f0a73a;
+    --done: #6b7280;
+    --danger: #e5604f;
+    --ok: #62c27a;
+    color-scheme: dark;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding: 20px 16px 80px; max-width: 640px; margin: 0 auto; line-height: 1.4;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+  .conn { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--faint); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.6px; color: var(--faint); margin-bottom: 12px; }
+  .sub { font-size: 12px; color: var(--faint); margin-top: 6px; }
+
+  /* Live */
+  .counter-row { display: flex; align-items: baseline; gap: 12px; }
+  .counter { font-size: 64px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .counter-label { font-size: 13px; color: var(--dim); }
+  .phase { margin-top: 12px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+  .pill.cred { background: rgba(94,181,166,0.15); color: var(--cred); }
+  .pill.force { background: rgba(240,167,58,0.15); color: var(--force); }
+  .pill.done { background: rgba(107,114,128,0.2); color: var(--dim); }
+  .bar { display: flex; gap: 3px; margin-top: 14px; height: 10px; }
+  .bar i { flex: 1; min-width: 3px; border-radius: 3px; background: var(--card-2); }
+  .bar i.cred { background: rgba(94,181,166,0.25); }
+  .bar i.force { background: rgba(240,167,58,0.25); }
+  .bar i.cred.on { background: var(--cred); }
+  .bar i.force.on { background: var(--force); }
+
+  /* Assignments */
+  .rows { display: flex; flex-direction: column; }
+  .row { display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .row:first-child { border-top: none; padding-top: 0; }
+  .row .id { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .row .url { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { display: flex; gap: 6px; align-items: center; color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .empty { color: var(--faint); font-size: 13px; }
+
+  /* Forms */
+  label { display: block; font-size: 13px; color: var(--dim); margin-bottom: 6px; }
+  .field { margin-bottom: 16px; }
+  input[type="number"], input[type="text"], textarea {
+    width: 100%; background: var(--card-2); border: 1px solid var(--line); color: var(--text);
+    padding: 11px 13px; border-radius: 10px; font-size: 15px; font-family: inherit;
+  }
+  input[type="number"] { width: 96px; }
+  textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; min-height: 130px; resize: vertical; white-space: pre; overflow: auto; }
+  input:focus, textarea:focus { outline: none; border-color: var(--force); }
+
+  .btn {
+    appearance: none; border: 1px solid transparent; background: var(--force); color: #1a1205;
+    padding: 11px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 600; }
+  .btn.ghost:hover { border-color: var(--faint); }
+  .btn.danger { background: var(--danger); color: #1c0a07; }
+  .btn.danger-ghost { background: transparent; color: var(--danger); border-color: rgba(229,96,79,0.4); }
+  .btn.small { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .dirty { font-size: 12px; color: var(--force); display: none; }
+  .dirty.show { display: inline; }
+  .synced { font-size: 12px; color: var(--ok); display: none; }
+  .synced.show { display: inline; }
+
+  /* Setlists */
+  .set { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--card-2); }
+  .set.active { border-color: var(--force); }
+  .set-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: var(--force); color: #1a1205; }
+  .set-meta { font-size: 12px; color: var(--faint); margin-top: 2px; }
+  .set-notes { font-size: 13px; color: var(--dim); margin-top: 6px; white-space: pre-wrap; }
+  .set-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* Code links */
+  .linkbox { display: flex; gap: 8px; align-items: stretch; }
+  .linkbox .link { flex: 1; min-width: 0; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Dialog */
+  dialog { margin: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); padding: 22px; width: min(420px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,0.65); }
+  dialog h3 { font-size: 17px; margin-bottom: 8px; }
+  dialog p { font-size: 14px; color: var(--dim); margin-bottom: 14px; }
+  dialog textarea { min-height: 100px; white-space: pre-wrap; font-family: inherit; font-size: 14px; }
+  .err { color: var(--danger); font-size: 12px; min-height: 16px; margin: 6px 0 10px; }
+  .dlg-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+    background: #20242b; border: 1px solid var(--line); color: var(--text);
+    padding: 11px 18px; border-radius: 12px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s; max-width: 90vw; text-align: center; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: var(--danger); color: #ffb4a9; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Any Link</h1>
+  <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></div>
+</header>
+
+<!-- LIVE -->
+<section>
+  <h2>The Room</h2>
+  <div class="counter-row">
+    <div class="counter" id="count">0</div>
+    <div class="counter-label">codes scanned this performance</div>
+  </div>
+  <div class="phase" id="phase"></div>
+  <div class="bar" id="bar"></div>
+</section>
+
+<!-- ASSIGNMENTS -->
+<section>
+  <h2>Codes scanned</h2>
+  <div class="rows" id="rows"><div class="empty">No codes scanned yet.</div></div>
+</section>
+
+<!-- SETUP -->
+<section>
+  <h2>The Setup</h2>
+  <div class="field">
+    <label for="proofCount">Credibility scans before the force</label>
+    <input type="number" id="proofCount" min="1" max="50" value="3" inputmode="numeric">
+  </div>
+  <div class="field">
+    <label for="randomUrls">Misdirection links (credibility and overflow), one per line</label>
+    <textarea id="randomUrls" spellcheck="false" placeholder="https://example.com&#10;https://another-site.com"></textarea>
+    <div class="sub" id="randomHint"></div>
+    <div class="actions" style="margin-top:8px"><button class="btn ghost small" data-clear="randomUrls">Clear</button></div>
+  </div>
+  <div class="field">
+    <label for="mainUrls">The Force (the reveal), one per line, in order</label>
+    <textarea id="mainUrls" spellcheck="false" placeholder="https://your-website.com&#10;https://instagram.com/yourpage"></textarea>
+    <div class="sub" id="mainHint"></div>
+    <div class="actions" style="margin-top:8px"><button class="btn ghost small" data-clear="mainUrls">Clear</button></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="goLive">Go live</button>
+    <span class="dirty" id="dirty">Changes not live yet</span>
+    <span class="synced" id="synced">Live</span>
+  </div>
+  <div class="sub">Each misdirection link is handed out once. If they run out, a random one is reused so nobody sees an error.</div>
+</section>
+
+<!-- SETLISTS -->
+<section>
+  <h2>Setlists</h2>
+  <div id="sets"><div class="empty">No setlists saved yet.</div></div>
+  <div class="actions" style="margin-top:6px">
+    <button class="btn ghost" id="newSet">Save as new setlist</button>
+    <button class="btn ghost" id="updateSet" style="display:none">Update active setlist</button>
+  </div>
+</section>
+
+<!-- CODE LINKS -->
+<section>
+  <h2>Code links</h2>
+  <div class="linkbox">
+    <div class="link" id="linkText"></div>
+    <button class="btn ghost" id="copyLink">Copy</button>
+    <button class="btn" id="newId">New ID</button>
+  </div>
+  <div class="sub">Each QR code needs its own ID. Any ID works, no need to register it first.</div>
+</section>
+
+<!-- RESET -->
+<section>
+  <h2>Reset</h2>
+  <button class="btn danger-ghost" id="reset">Reset performance</button>
+  <div class="sub">Clears every code's assigned link and sets the counter back to zero.</div>
+</section>
+
+<dialog id="dlg">
+  <h3 id="dlgTitle"></h3>
+  <p id="dlgText"></p>
+  <div id="dlgField"></div>
+  <div class="err" id="dlgErr"></div>
+  <div class="dlg-actions">
+    <button class="btn ghost" type="button" id="dlgCancel">Cancel</button>
+    <button class="btn" type="button" id="dlgOk">OK</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const app = initializeApp({
+    apiKey: "AIzaSyBu9bzNNRLjivlSBBwLx22sGdimMJEqUFc",
+    authDomain: "qr-code-trick.firebaseapp.com",
+    projectId: "qr-code-trick",
+    storageBucket: "qr-code-trick.firebasestorage.app",
+    messagingSenderId: "285016059442",
+    appId: "1:285016059442:web:45d4286346aee3ae94162b"
+  });
+  const db = getFirestore(app);
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const lines = t => String(t || "").split("\n").map(s => s.trim()).filter(Boolean);
+
+  let liveConfig = null;
+  let count = 0;
+  let assignments = [];
+  let presets = JSON.parse(localStorage.getItem("magicPresets") || "[]");
+  let activeId = localStorage.getItem("magicActivePreset") || null;
+
+  /* ───────── Toast and dialog ───────── */
+  let toastTimer;
+  function toast(text, isError = false) {
+    const el = $("toast");
+    el.textContent = text;
+    el.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+  }
+
+  function ask({ title, text = "", field = null, value = "", okLabel = "OK", danger = false, validate }) {
+    return new Promise(resolve => {
+      const dlg = $("dlg"), box = $("dlgField"), err = $("dlgErr"), ok = $("dlgOk"), cancel = $("dlgCancel");
+      $("dlgTitle").textContent = title;
+      $("dlgText").textContent = text;
+      $("dlgText").style.display = text ? "block" : "none";
+      err.textContent = "";
+      box.innerHTML = "";
+      let input = null;
+      if (field) {
+        input = document.createElement(field === "textarea" ? "textarea" : "input");
+        if (field !== "textarea") input.type = "text";
+        input.value = value;
+        box.appendChild(input);
+      }
+      ok.textContent = okLabel;
+      ok.className = "btn" + (danger ? " danger" : "");
+      const finish = v => {
+        ok.onclick = cancel.onclick = dlg.oncancel = null;
+        if (dlg.open) dlg.close();
+        resolve(v);
+      };
+      ok.onclick = () => {
+        const v = input ? input.value.trim() : true;
+        if (validate) { const e = validate(v); if (e) { err.textContent = e; return; } }
+        finish(v);
+      };
+      cancel.onclick = () => finish(null);
+      dlg.oncancel = e => { e.preventDefault(); finish(null); };
+      if (input && field !== "textarea") input.onkeydown = e => { if (e.key === "Enter") ok.click(); };
+      dlg.showModal();
+      if (input) { input.focus(); input.select?.(); }
+    });
+  }
+
+  /* ───────── Form helpers ───────── */
+  function formSnap() {
+    return {
+      proofCount: Math.max(1, parseInt($("proofCount").value) || 3),
+      randomUrls: lines($("randomUrls").value).join("\n"),
+      mainUrls: lines($("mainUrls").value).join("\n")
+    };
+  }
+  const normSnap = o => ({ proofCount: o.proofCount || 3, randomUrls: lines(o.randomUrls).join("\n"), mainUrls: lines(o.mainUrls).join("\n") });
+  const sameSnap = (a, b) => a.proofCount === b.proofCount && a.randomUrls === b.randomUrls && a.mainUrls === b.mainUrls;
+
+  function fillForm(o) {
+    $("proofCount").value = o.proofCount || 3;
+    $("randomUrls").value = o.randomUrls || "";
+    $("mainUrls").value = o.mainUrls || "";
+  }
+
+  function configAsSnap(c) {
+    return { proofCount: c.proofCount || 3, randomUrls: (c.randomUrls || []).join("\n"), mainUrls: (c.mainUrls || []).join("\n") };
+  }
+
+  /* ───────── Go live ───────── */
+  async function goLive(label = "Live") {
+    const snap = formSnap();
+    const random = lines(snap.randomUrls), main = lines(snap.mainUrls);
+    if (!random.length || !main.length) { toast("Add at least one misdirection link and one Force link.", true); return false; }
+    const bad = [...random, ...main].find(u => !/^https?:\/\/\S+$/i.test(u));
+    if (bad) { toast("Every link must start with http:// or https://. Check: " + bad.slice(0, 40), true); return false; }
+    try {
+      await setDoc(doc(db, "settings", "config"), { proofCount: snap.proofCount, randomUrls: random, mainUrls: main });
+      toast(label);
+      return true;
+    } catch (e) {
+      toast("Could not go live: " + e.message, true);
+      return false;
+    }
+  }
+  $("goLive").onclick = () => goLive("Live");
+
+  /* ───────── Live display ───────── */
+  function phaseOf(scanIndex) {
+    const proof = liveConfig?.proofCount || 3;
+    const main = (liveConfig?.mainUrls || []).length;
+    if (scanIndex < proof) return "cred";
+    if (scanIndex < proof + main) return "force";
+    return "done";
+  }
+
+  function renderLive() {
+    $("count").textContent = count;
+    const pill = { cred: ["cred", "Credibility"], force: ["force", "The Force"], done: ["done", "Finishing"] };
+    if (!liveConfig) { $("phase").textContent = "Nothing is live yet."; $("bar").innerHTML = ""; return; }
+    const proof = liveConfig.proofCount || 3;
+    const main = (liveConfig.mainUrls || []).length;
+    const ph = phaseOf(count);
+    let text;
+    if (ph === "cred") text = `Scan ${count + 1} of ${proof}`;
+    else if (ph === "force") text = `Reveal ${count - proof + 1} of ${main}`;
+    else text = "Reveals finished. Back to random links.";
+    $("phase").innerHTML = `<span class="pill ${pill[ph][0]}">${pill[ph][1]}</span><span>${esc(text)}</span>`;
+    let bar = "";
+    for (let i = 0; i < proof + main; i++) {
+      const kind = i < proof ? "cred" : "force";
+      bar += `<i class="${kind}${i < count ? " on" : ""}"></i>`;
+    }
+    $("bar").innerHTML = bar;
+  }
+
+  function renderRows() {
+    const box = $("rows");
+    if (!assignments.length) { box.innerHTML = '<div class="empty">No codes scanned yet.</div>'; return; }
+    const names = { cred: "Cred", force: "Force", done: "Extra" };
+    box.innerHTML = [...assignments].sort((a, b) => b.scanCount - a.scanCount).map(a => {
+      const ph = phaseOf(a.scanCount);
+      const rescans = a.rescanCount > 0 ? `<span class="pill done">${a.rescanCount + 1}x</span>` : "";
+      return `<div class="row">
+        <div class="id">${esc(a.id)}</div>
+        <div class="url">${esc(a.url)}</div>
+        <div class="meta">${rescans}<span class="pill ${ph}">${names[ph]}</span><span>#${a.scanCount + 1}</span></div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderHints() {
+    const r = lines($("randomUrls").value).length, m = lines($("mainUrls").value).length;
+    const proof = Math.max(1, parseInt($("proofCount").value) || 3);
+    $("randomHint").textContent = `${r} link${r === 1 ? "" : "s"}` + (r < proof ? ` (you have ${proof} credibility scans, so add more)` : "");
+    $("mainHint").textContent = `${m} link${m === 1 ? "" : "s"}`;
+  }
+
+  function renderDirty() {
+    const cur = formSnap();
+    const empty = !cur.randomUrls && !cur.mainUrls;
+    const isLive = liveConfig && sameSnap(cur, normSnap(configAsSnap(liveConfig)));
+    $("dirty").classList.toggle("show", !isLive && !empty);
+    $("synced").classList.toggle("show", !!isLive);
+    const active = presets.find(p => p.id === activeId);
+    $("updateSet").style.display = active && !sameSnap(cur, normSnap(active)) ? "inline-block" : "none";
+  }
+
+  function refresh() { renderLive(); renderRows(); renderHints(); renderDirty(); }
+
+  ["proofCount", "randomUrls", "mainUrls"].forEach(id => $(id).addEventListener("input", () => { renderHints(); renderDirty(); }));
+
+  document.querySelectorAll("[data-clear]").forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.clear;
+    const label = id === "randomUrls" ? "misdirection links" : "Force links";
+    if (!$(id).value.trim()) return;
+    const ok = await ask({ title: "Clear list?", text: `Remove all ${label} from the setup fields? Nothing changes live until you press Go live.`, okLabel: "Clear", danger: true });
+    if (ok) { $(id).value = ""; renderHints(); renderDirty(); }
+  });
+
+  /* ───────── Firebase listeners ───────── */
+  let firstConfig = true;
+  onSnapshot(doc(db, "settings", "config"), snap => {
+    $("connDot").classList.add("on"); $("connText").textContent = "Connected";
+    liveConfig = snap.exists() ? snap.data() : null;
+    if (firstConfig) {
+      firstConfig = false;
+      if (liveConfig) fillForm(configAsSnap(liveConfig));
+    }
+    refresh();
+  }, () => { $("connDot").classList.remove("on"); $("connText").textContent = "Offline"; });
+
+  onSnapshot(doc(db, "settings", "counter"), snap => {
+    count = snap.exists() ? (snap.data().count || 0) : 0;
+    renderLive(); renderRows();
+  });
+
+  onSnapshot(collection(db, "assignments"), snap => {
+    assignments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderRows();
+  });
+
+  /* ───────── Reset ───────── */
+  $("reset").onclick = async () => {
+    const ok = await ask({ title: "Reset performance?", text: "This clears every code's assigned link and sets the counter back to zero. It cannot be undone.", okLabel: "Reset", danger: true });
+    if (!ok) return;
+    try {
+      const [a, p] = await Promise.all([getDocs(collection(db, "assignments")), getDocs(collection(db, "proofScans"))]);
+      await Promise.all([
+        ...a.docs.map(d => deleteDoc(doc(db, "assignments", d.id))),
+        ...p.docs.map(d => deleteDoc(doc(db, "proofScans", d.id)))
+      ]);
+      await setDoc(doc(db, "settings", "counter"), { count: 0 });
+      await setDoc(doc(db, "settings", "usedUrls"), { urls: [] });
+      toast("The room is clear. Ready when you are.");
+    } catch (e) {
+      toast("Reset failed: " + e.message, true);
+    }
+  };
+
+  /* ───────── Setlists ───────── */
+  function savePresets() { localStorage.setItem("magicPresets", JSON.stringify(presets)); }
+  function setActive(id) {
+    activeId = id;
+    if (id) localStorage.setItem("magicActivePreset", id); else localStorage.removeItem("magicActivePreset");
+  }
+  const nameTaken = (name, exceptId) => presets.find(p => p.name.toLowerCase() === name.toLowerCase() && p.id !== exceptId);
+  const newId = () => "preset_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+  function renderSets() {
+    const box = $("sets");
+    if (!presets.length) { box.innerHTML = '<div class="empty">No setlists saved yet.</div>'; renderDirty(); return; }
+    box.innerHTML = presets.map(p => {
+      const active = p.id === activeId;
+      const date = new Date(p.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      const n = lines(p.mainUrls).length;
+      return `<div class="set${active ? " active" : ""}">
+        <div class="set-name">${esc(p.name)}${active ? '<span class="tag">Active</span>' : ""}</div>
+        <div class="set-meta">Saved ${esc(date)} · ${n} Force link${n === 1 ? "" : "s"} · ${p.proofCount || 3} credibility scans</div>
+        ${p.notes ? `<div class="set-notes">${esc(p.notes)}</div>` : ""}
+        <div class="set-actions">
+          <button class="btn small" data-act="load" data-id="${esc(p.id)}">Load</button>
+          <button class="btn ghost small" data-act="rename" data-id="${esc(p.id)}">Rename</button>
+          <button class="btn ghost small" data-act="notes" data-id="${esc(p.id)}">Notes</button>
+          <button class="btn ghost small" data-act="copy" data-id="${esc(p.id)}">Duplicate</button>
+          <button class="btn danger-ghost small" data-act="delete" data-id="${esc(p.id)}">Delete</button>
+        </div>
+      </div>`;
+    }).join("");
+    renderDirty();
+  }
+
+  $("sets").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const fn = { load: loadSet, rename: renameSet, notes: notesSet, copy: copySet, delete: deleteSet }[btn.dataset.act];
+    fn(btn.dataset.id);
+  });
+
+  async function loadSet(id) {
+    const p = presets.find(x => x.id === id);
+    if (!p) return;
+    const cur = formSnap();
+    const active = presets.find(x => x.id === activeId);
+    const hasEdits = active ? !sameSnap(cur, normSnap(active)) : !!(cur.randomUrls || cur.mainUrls);
+    if (hasEdits && p.id !== activeId) {
+      const ok = await ask({ title: "Load setlist?", text: "The setup fields have changes that aren't saved in a setlist. Loading will replace them.", okLabel: "Load" });
+      if (!ok) return;
+    }
+    fillForm(p);
+    setActive(id);
+    renderSets(); renderHints();
+    await goLive(`${p.name} is live.`);
+  }
+
+  async function renameSet(id) {
+    const p = presets.find(x => x.id === id);
+    if (!p) return;
+    const name = await ask({
+      title: "Rename setlist", field: "text", value: p.name, okLabel: "Rename",
+      validate: v => !v ? "Enter a name." : nameTaken(v, id) ? "That name is already used." : ""
+    });
+    if (name === null) return;
+    p.name = name; savePresets(); renderSets(); toast("Renamed.");
+  }
+
+  async function notesSet(id) {
+    const p = presets.find(x => x.id === id);
+    if (!p) return;
+    const notes = await ask({ title: "Setlist notes", text: "Venue, audience size, running order, anything useful.", field: "textarea", value: p.notes || "", okLabel: "Save notes" });
+    if (notes === null) return;
+    p.notes = notes; savePresets(); renderSets(); toast("Notes saved.");
+  }
+
+  function copySet(id) {
+    const p = presets.find(x => x.id === id);
+    if (!p) return;
+    let name = `${p.name} (copy)`, n = 2;
+    while (nameTaken(name)) name = `${p.name} (copy ${n++})`;
+    presets.push({ ...p, id: newId(), name, savedAt: new Date().toISOString() });
+    savePresets(); renderSets(); toast(`Duplicated as "${name}".`);
+  }
+
+  async function deleteSet(id) {
+    const p = presets.find(x => x.id === id);
+    if (!p) return;
+    const ok = await ask({ title: "Delete setlist?", text: `Delete "${p.name}"? This cannot be undone.`, okLabel: "Delete", danger: true });
+    if (!ok) return;
+    presets = presets.filter(x => x.id !== id);
+    if (activeId === id) setActive(null);
+    savePresets(); renderSets(); toast("Deleted.");
+  }
+
+  $("newSet").onclick = async () => {
+    const name = await ask({
+      title: "Save as new setlist", text: "Saves what's in the setup fields right now.", field: "text", okLabel: "Save",
+      validate: v => !v ? "Enter a name." : nameTaken(v) ? "That name is already used." : ""
+    });
+    if (name === null) return;
+    const id = newId();
+    presets.push({ id, name, savedAt: new Date().toISOString(), ...formSnap() });
+    setActive(id); savePresets(); renderSets(); toast("Setlist saved.");
+  };
+
+  $("updateSet").onclick = async () => {
+    const p = presets.find(x => x.id === activeId);
+    if (!p) return;
+    const ok = await ask({ title: "Update setlist?", text: `This replaces what's saved in "${p.name}" with the current setup fields.`, okLabel: "Update" });
+    if (!ok) return;
+    Object.assign(p, formSnap(), { savedAt: new Date().toISOString() });
+    savePresets(); renderSets(); toast("Setlist updated.");
+  };
+
+  /* ───────── Code links ───────── */
+  const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // no look-alike characters
+  function makeId() {
+    const out = new Uint32Array(8);
+    crypto.getRandomValues(out);
+    return Array.from(out, n => ALPHABET[n % ALPHABET.length]).join("");
+  }
+  let currentLink = "";
+  function newLink() {
+    currentLink = `${location.origin}/${makeId()}`;
+    $("linkText").textContent = currentLink;
+  }
+  $("newId").onclick = newLink;
+  $("copyLink").onclick = async () => {
+    try { await navigator.clipboard.writeText(currentLink); toast("Link copied."); }
+    catch { await ask({ title: "Copy this link", field: "text", value: currentLink, okLabel: "Done" }); }
+  };
+
+  newLink();
+  renderSets();
+  refresh();
+</script>
+</body>
+</html>
