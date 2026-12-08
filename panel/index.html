@@ -268,7 +268,7 @@
   <div class="makerow">
     <label for="makeCount">Make</label>
     <input type="number" id="makeCount" min="1" max="50" value="6" inputmode="numeric">
-    <button class="btn" id="makeCodes">Make codes</button>
+    <button class="btn" id="makeCodes">Add codes</button>
     <button class="btn ghost" id="copyAll">Copy all links</button>
   </div>
 
@@ -808,7 +808,7 @@
     if (L.per < 1) {
       $("sheetInfo").textContent = "That size doesn't fit on this paper.";
     } else if (!state.codes.length) {
-      $("sheetInfo").textContent = "Make codes to build a sheet.";
+      $("sheetInfo").textContent = "Add codes to build a sheet.";
     } else {
       const pages = Math.ceil(state.codes.length / L.per);
       $("sheetInfo").textContent = `${state.codes.length} code${state.codes.length === 1 ? "" : "s"}, ${L.per} per page, ${pages} page${pages === 1 ? "" : "s"}.`;
