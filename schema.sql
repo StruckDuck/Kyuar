@@ -1,4 +1,4 @@
--- Any Link database setup. Paste this whole file into the D1 console once.
+-- KyuAr database setup. Paste this whole file into the D1 console once.
 
 CREATE TABLE IF NOT EXISTS rooms (
   tag          TEXT PRIMARY KEY,

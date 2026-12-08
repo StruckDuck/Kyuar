@@ -1,4 +1,4 @@
-# Any Link
+# KyuAr
 
 Free QR code force tool for magicians. Runs on Cloudflare Pages with a D1 database.
 

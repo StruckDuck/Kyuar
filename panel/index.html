@@ -4,19 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Any Link</title>
+<title>KyuAr</title>
 <style>
   :root {
-    --bg: #0c0d10;
-    --card: #15171c;
-    --card-2: #1b1e24;
-    --line: #272b33;
-    --text: #e9ebef;
-    --dim: #9aa1ac;
-    --faint: #626a77;
-    --cred: #5eb5a6;
-    --force: #f0a73a;
-    --done: #6b7280;
+    --black: #0a0908;
+    --jet-black: #22333b;
+    --almond-cream: #eae0d5;
+    --khaki-beige: #c6ac8f;
+    --stone-brown: #5e503f;
+    --bg: var(--black);
+    --card: var(--jet-black);
+    --card-2: #182329;
+    --line: var(--stone-brown);
+    --text: var(--almond-cream);
+    --dim: #cbbfb1;
+    --faint: #a3917b;
+    --cred: var(--almond-cream);
+    --force: var(--khaki-beige);
+    --done: var(--stone-brown);
     --danger: #e5604f;
     --ok: #62c27a;
     color-scheme: dark;
@@ -47,13 +52,13 @@
   .counter-label { font-size: 13px; color: var(--dim); }
   .phase { margin-top: 12px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
-  .pill.cred { background: rgba(94,181,166,0.15); color: var(--cred); }
-  .pill.force { background: rgba(240,167,58,0.15); color: var(--force); }
-  .pill.done { background: rgba(107,114,128,0.2); color: var(--dim); }
+  .pill.cred { background: rgba(234,224,213,0.15); color: var(--cred); }
+  .pill.force { background: rgba(198,172,143,0.15); color: var(--force); }
+  .pill.done { background: rgba(94,80,63,0.45); color: var(--dim); }
   .bar { display: flex; gap: 3px; margin-top: 14px; height: 10px; }
   .bar i { flex: 1; min-width: 3px; border-radius: 3px; background: var(--card-2); }
-  .bar i.cred { background: rgba(94,181,166,0.25); }
-  .bar i.force { background: rgba(240,167,58,0.25); }
+  .bar i.cred { background: rgba(234,224,213,0.25); }
+  .bar i.force { background: rgba(198,172,143,0.25); }
   .bar i.cred.on { background: var(--cred); }
   .bar i.force.on { background: var(--force); }
 
@@ -78,7 +83,7 @@
   input:focus, textarea:focus { outline: none; border-color: var(--force); }
 
   .btn {
-    appearance: none; border: 1px solid transparent; background: var(--force); color: #1a1205;
+    appearance: none; border: 1px solid transparent; background: var(--force); color: #0a0908;
     padding: 11px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   .btn:active { transform: translateY(1px); }
@@ -98,7 +103,7 @@
   .set { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--card-2); }
   .set.active { border-color: var(--force); }
   .set-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: var(--force); color: #1a1205; }
+  .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: var(--force); color: #0a0908; }
   .set-meta { font-size: 12px; color: var(--faint); margin-top: 2px; }
   .set-notes { font-size: 13px; color: var(--dim); margin-top: 6px; white-space: pre-wrap; }
   .set-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -112,6 +117,8 @@
   .code .link { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .code .used { font-size: 11px; color: var(--faint); }
   .print { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .boxtitle { font-weight: 600; margin-bottom: 8px; }
+  .print:last-child { margin-bottom: 0; }
   .print-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .print-row > div { display: flex; flex-direction: column; gap: 6px; }
   .print-row label { margin: 0; font-size: 12px; }
@@ -129,12 +136,12 @@
   .code .btns { display: flex; gap: 6px; }
   .testbanner {
     position: sticky; top: 8px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--force); color: #1a1205; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
+    background: var(--force); color: #0a0908; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   }
   .testbanner strong { letter-spacing: 0.8px; }
   .testbanner .tb-sub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
-  .testbanner .btn { background: #1a1205; color: var(--force); }
+  .testbanner .btn { background: #0a0908; color: var(--force); }
   .chk { font-size: 12px; font-weight: 700; color: var(--ok); background: rgba(98,194,122,0.14); padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
   .code.flash { animation: flash 0.45s ease-in-out 3; border-radius: 8px; }
   @keyframes flash { 0%, 100% { background: transparent; } 30%, 70% { background: rgba(98,194,122,0.4); } }
@@ -155,7 +162,7 @@
 
   .toast {
     position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
-    background: #20242b; border: 1px solid var(--line); color: var(--text);
+    background: #182329; border: 1px solid var(--line); color: var(--text);
     padding: 11px 18px; border-radius: 12px; font-size: 13px; opacity: 0; pointer-events: none;
     transition: opacity 0.2s, transform 0.2s; max-width: 90vw; text-align: center; z-index: 50;
   }
@@ -166,7 +173,7 @@
 <body>
 
 <header>
-  <h1>Any Link</h1>
+  <h1>KyuAr</h1>
   <div class="conn"><span class="dot" id="connDot"></span><span id="connText"></span></div>
 </header>
 
@@ -174,7 +181,7 @@
 <div id="welcome" hidden>
   <section class="welcome">
     <h2>Your room</h2>
-    <p class="lead">Any Link gives you a private room with its own codes, links and counter. No account needed. Your room is tied to a recovery key that only you hold.</p>
+    <p class="lead">KyuAr gives you a private room with its own codes, links and counter. No account needed. Your room is tied to a recovery key that only you hold.</p>
     <button class="btn" id="createRoom">Create my room</button>
     <div class="or">or</div>
     <label for="restoreKey">I already have a recovery key</label>
@@ -203,12 +210,11 @@
   </div>
   <div class="phase" id="phase"></div>
   <div class="bar" id="bar"></div>
-</section>
 
-<!-- ASSIGNMENTS -->
-<section>
-  <h2>Codes scanned</h2>
+  <div class="print">
+  <div class="boxtitle">Codes scanned</div>
   <div class="rows" id="rows"><div class="empty">No codes scanned yet.</div></div>
+  </div>
 </section>
 
 <!-- SETUP -->
@@ -236,6 +242,21 @@
     <span class="synced" id="synced">Live</span>
   </div>
   <div class="sub">Each misdirection link is handed out once. If they run out, a random one is reused so nobody sees an error.</div>
+
+  <div class="print">
+  <div class="boxtitle">Reset</div>
+  <button class="btn danger-ghost" id="reset">Reset performance</button>
+  <div class="sub">Clears every code's assigned link and sets the counter back to zero. Your codes stay, so printed codes keep working.</div>
+  </div>
+  <div class="print">
+  <div class="boxtitle">Setlists</div>
+  <div id="sets"><div class="empty">No setlists saved yet.</div></div>
+  <div class="actions" style="margin-top:6px">
+    <button class="btn ghost" id="newSet">Save as new setlist</button>
+    <button class="btn ghost" id="updateSet" style="display:none">Update active setlist</button>
+  </div>
+  <div class="sub" id="setsNote">Setlists are saved in this browser only. Use the backup below to move them or keep them safe.</div>
+  </div>
 </section>
 
 <!-- CODES -->
@@ -277,9 +298,17 @@
     </div>
   </div>
 
-  <div class="print" id="testCard">
-    <div style="font-weight:600">Test mode</div>
-    <div class="sub" style="margin-top:2px">Scan a printed code to see its number. Use it to check a set or find a damaged one. It turns itself off after 30 minutes.</div>
+  <div class="print">
+    <div class="boxtitle">Code list</div>
+    <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then download them as QR codes.</div></div>
+  <div class="sub">Only codes made here will work, so nobody can use up your places in the order with made-up links. Each code keeps its link for the whole performance.</div>
+  </div>
+</section>
+
+<!-- TEST MODE -->
+<section id="testCard">
+  <h2>Test mode</h2>
+    <div class="sub" style="margin-top:0">Scan a printed code to see its number. Use it to check a set or find a damaged one. It turns itself off after 30 minutes.</div>
     <div class="sheetrow">
       <button class="btn" id="testStart">Start test mode</button>
       <button class="btn ghost" id="testExtend" hidden>Restart timer</button>
@@ -287,21 +316,6 @@
       <button class="btn ghost small" id="testClear" hidden>Clear checks</button>
     </div>
     <div class="printinfo" id="testInfo"></div>
-  </div>
-
-  <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then download them as QR codes.</div></div>
-  <div class="sub">Only codes made here will work, so nobody can use up your places in the order with made-up links. Each code keeps its link for the whole performance.</div>
-</section>
-
-<!-- SETLISTS -->
-<section>
-  <h2>Setlists</h2>
-  <div id="sets"><div class="empty">No setlists saved yet.</div></div>
-  <div class="actions" style="margin-top:6px">
-    <button class="btn ghost" id="newSet">Save as new setlist</button>
-    <button class="btn ghost" id="updateSet" style="display:none">Update active setlist</button>
-  </div>
-  <div class="sub" id="setsNote">Setlists are saved in this browser only. Use the backup below to move them or keep them safe.</div>
 </section>
 
 <!-- BACKUP -->
@@ -317,13 +331,6 @@
   <div class="actions" style="margin-top:10px">
     <button class="btn danger-ghost small" id="leaveRoom">Leave this room on this device</button>
   </div>
-</section>
-
-<!-- RESET -->
-<section>
-  <h2>Reset</h2>
-  <button class="btn danger-ghost" id="reset">Reset performance</button>
-  <div class="sub">Clears every code's assigned link and sets the counter back to zero. Your codes stay, so printed codes keep working.</div>
 </section>
 
 </div>
@@ -932,7 +939,7 @@
     const err = sizeError();
     if (err) { toast(err, true); return; }
     const matrix = qrMatrix(linkFor(code));
-    const name = `any-link-code-${numberOf(code)}-${sizeLabel()}`;
+    const name = `kyuar-code-${numberOf(code)}-${sizeLabel()}`;
     if (kind === "pdf") {
       const S = sizePoints();
       saveBlob(buildPdf([{ w: S, h: S, content: codeOps(matrix, 0, 0, S) }]), name + ".pdf");
@@ -959,7 +966,7 @@
       const y = L.P.h - (yTop0 + row * (L.S + GUTTER)) - L.S;
       pages[pi].content += codeOps(qrMatrix(linkFor(c)), x, y, L.S) + (print.marks !== false ? cutMarks(x, y, L.S) : "");
     });
-    saveBlob(buildPdf(pages), `any-link-sheet-${sizeLabel()}-${print.paper}.pdf`);
+    saveBlob(buildPdf(pages), `kyuar-sheet-${sizeLabel()}-${print.paper}.pdf`);
     toast(`Sheet saved: ${state.codes.length} codes on ${pages.length} page${pages.length === 1 ? "" : "s"}.`);
   };
 
@@ -997,7 +1004,7 @@
     const blob = new Blob([JSON.stringify({ anylinkSetlists: 1, presets }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "any-link-setlists.json";
+    a.download = "kyuar-setlists.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast("Setlists saved to a file.");
@@ -1027,7 +1034,7 @@
       }
       savePresets(); renderSets();
       toast(added ? `Restored ${added} setlist${added === 1 ? "" : "s"}.` : "No setlists found in that file.", !added);
-    } catch { toast("That file isn't an Any Link backup.", true); }
+    } catch { toast("That file isn't a KyuAr backup.", true); }
   };
 
   /* ───────── Setlists ───────── */

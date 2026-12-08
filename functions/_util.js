@@ -1,4 +1,4 @@
-// Shared helpers for the Any Link server code.
+// Shared helpers for the KyuAr server code.
 
 // No look-alike characters (no 0/o, 1/l/i).
 export const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
