@@ -118,6 +118,12 @@
   .code .used { font-size: 11px; color: var(--faint); }
   .print { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
   .boxtitle { font-weight: 600; margin-bottom: 8px; }
+  .boxtoggle { display: flex; align-items: baseline; gap: 10px; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .boxtoggle .boxtitle { margin: 0; }
+  .boxtoggle .sub { margin: 0; flex: 1; }
+  .boxtoggle .caret { color: var(--faint); transition: transform 0.15s; }
+  .boxtoggle[aria-expanded="true"] .caret { transform: rotate(180deg); }
+  #codeListBody { margin-top: 10px; }
   .print:last-child { margin-bottom: 0; }
   .print-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .print-row > div { display: flex; flex-direction: column; gap: 6px; }
@@ -299,9 +305,15 @@
   </div>
 
   <div class="print">
-    <div class="boxtitle">Code list</div>
-    <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then download them as QR codes.</div></div>
-  <div class="sub">Only codes made here will work, so nobody can use up your places in the order with made-up links. Each code keeps its link for the whole performance.</div>
+    <button type="button" class="boxtoggle" id="codeListToggle" aria-expanded="false" aria-controls="codeListBody">
+      <span class="boxtitle">Code list</span>
+      <span class="sub" id="codeListCount"></span>
+      <span class="caret" aria-hidden="true">&#9662;</span>
+    </button>
+    <div id="codeListBody" hidden>
+      <div class="codelist" id="codeList"><div class="empty">No codes yet. Make some, then download them as QR codes.</div></div>
+      <div class="sub">Only codes made here will work, so nobody can use up your places in the order with made-up links. Each code keeps its link for the whole performance.</div>
+    </div>
   </div>
 </section>
 
@@ -562,9 +574,21 @@
 
   const linkFor = code => `${location.origin}/${room.tag}${code}`;
 
+  function setListOpen(open, remember) {
+    $("codeListBody").hidden = !open;
+    $("codeListToggle").setAttribute("aria-expanded", open ? "true" : "false");
+    if (remember) { try { localStorage.setItem("kyuarCodeListOpen", open ? "1" : "0"); } catch {} }
+  }
+  $("codeListToggle").onclick = () => setListOpen($("codeListBody").hidden, true);
+  let listStart = false;
+  try { listStart = localStorage.getItem("kyuarCodeListOpen") === "1"; } catch {}
+  setListOpen(listStart, false);
+
   function renderCodes() {
     const box = $("codeList");
-    if (!state.codes.length) { codesSig = ""; box.innerHTML = '<div class="empty">No codes yet. Make some, then download them as QR codes.</div>'; return; }
+    const n = state.codes.length, used = new Set(state.assignments.map(a => a.code)).size;
+    $("codeListCount").textContent = n ? `${n} code${n === 1 ? "" : "s"}${used ? `, ${used} scanned` : ""}` : "";
+    if (!n) { codesSig = ""; box.innerHTML = '<div class="empty">No codes yet. Make some, then download them as QR codes.</div>'; return; }
     const sig = JSON.stringify([state.codes, state.assignments.map(a => a.code), state.tests]);
     if (sig === codesSig && !pendingFlash.size) return;   // nothing changed, so don't redraw (keeps a flash running)
     codesSig = sig;
@@ -586,7 +610,7 @@
     if (pendingFlash.size) {
       const last = [...pendingFlash].pop();
       const row = box.querySelector(`[data-row="${last}"]`);
-      if (row) {
+      if (row && !$("codeListBody").hidden) {
         const r = row.getBoundingClientRect();
         if (r.top < 110 || r.bottom > innerHeight - 20) row.scrollIntoView({ block: "center", behavior: "smooth" });  // 110 leaves room for the test banner
       }
@@ -634,7 +658,7 @@
       text: "For 30 minutes, scanning any of your codes shows its number instead of its link. Nothing is used up. Don't leave it on during a show. Starting clears earlier checks.",
       okLabel: "Start test mode"
     });
-    if (ok) testAction("start", "Test mode on. Scan a code.");
+    if (ok) { setListOpen(true, false); testAction("start", "Test mode on. Scan a code."); }
   };
   $("testExtend").onclick = () => testAction("extend", "Timer restarted.");
   $("testStop").onclick = () => testAction("stop", "Test mode off. Scans work normally.");
