@@ -9,7 +9,7 @@ export async function onRequestPut({ env, request }) {
   try { body = await request.json(); } catch { return json({ error: "Bad request." }, 400); }
 
   const proofCount = parseInt(body.proofCount, 10);
-  if (!(proofCount >= 1 && proofCount <= 50)) return json({ error: "Credibility scans must be between 1 and 50." }, 400);
+  if (!(proofCount >= 0 && proofCount <= 50)) return json({ error: "Credibility scans must be between 0 and 50." }, 400);
 
   const random = cleanUrlList(body.randomUrls, 200, "Misdirection links");
   if (random.error) return json({ error: random.error }, 400);

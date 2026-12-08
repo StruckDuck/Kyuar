@@ -21,6 +21,7 @@ export async function onRequestGet({ env, request }) {
     tag: room.tag,
     serverNow: Date.now(),
     testUntil: room.test_until || 0,
+    setlistsRev: room.setlists_rev,
     tests,
     config: {
       proofCount: room.proof_count,

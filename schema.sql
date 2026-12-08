@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS rooms (
   counter      INTEGER NOT NULL DEFAULT 0,
   created_at   INTEGER NOT NULL,
   last_active  INTEGER NOT NULL,
-  test_until   INTEGER NOT NULL DEFAULT 0
+  test_until   INTEGER NOT NULL DEFAULT 0,
+  setlists     TEXT NOT NULL DEFAULT '',
+  setlists_rev INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS codes (
