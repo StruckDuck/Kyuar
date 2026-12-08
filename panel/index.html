@@ -320,6 +320,7 @@
     <div class="sub" style="margin-top:0">Remove a code you don't need. Start delete mode, then scan the printed code you want gone and confirm. It turns itself off after 5 minutes. A deleted code can be restored for 24 hours by scanning it again in delete mode.</div>
     <div class="sheetrow">
       <button class="btn" id="delStart">Start delete mode</button>
+      <button class="btn danger-ghost" id="delAll">Delete all codes</button>
       <button class="btn ghost" id="delExtend" hidden>Restart timer</button>
       <button class="btn ghost" id="delStop" hidden>Stop delete mode</button>
     </div>
@@ -396,7 +397,7 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
   }
 
-  function ask({ title, text = "", field = null, value = "", okLabel = "OK", cancelLabel = "Cancel", danger = false, validate }) {
+  function ask({ title, text = "", field = null, value = "", okLabel = "OK", cancelLabel = "Cancel", danger = false, validate, exact = false }) {
     return new Promise(resolve => {
       const dlg = $("dlg"), box = $("dlgField"), err = $("dlgErr"), ok = $("dlgOk"), cancel = $("dlgCancel");
       $("dlgTitle").textContent = title;
@@ -409,6 +410,7 @@
         input = document.createElement(field === "textarea" ? "textarea" : "input");
         if (field !== "textarea") input.type = "text";
         input.value = value;
+        if (exact) { input.setAttribute("autocapitalize", "off"); input.setAttribute("autocorrect", "off"); input.setAttribute("autocomplete", "off"); input.spellcheck = false; }
         box.appendChild(input);
       }
       ok.textContent = okLabel;
@@ -616,6 +618,7 @@
     $("delBanner").hidden = !on;
     $("delStart").hidden = on; $("delExtend").hidden = !on; $("delStop").hidden = !on;
     $("delStart").disabled = !state.codes.length || trickUsed();
+    $("delAll").disabled = !state.codes.length || trickUsed();
     $("delInfo").textContent = on ? "" : !state.codes.length ? "Add some codes first."
       : trickUsed() ? "Reset the trick first. Delete mode only works before any code has been scanned." : "";
     $("delInfo").classList.toggle("warn", !on && trickUsed());
@@ -633,6 +636,18 @@
       okLabel: "Start delete mode"
     });
     if (ok) delAction("start", "Delete mode on. Scan the code you want to delete.");
+  };
+  $("delAll").onclick = async () => {
+    const n = state.codes.length;
+    const word = await ask({
+      title: `Delete all ${n} code${n === 1 ? "" : "s"}?`,
+      text: "Every printed code stops working and this cannot be undone. To confirm, type DeLeTe exactly as shown, with the same capital and small letters.",
+      field: "input", exact: true, okLabel: "Delete all codes", danger: true,
+      validate: v => v === "DeLeTe" ? "" : "Type DeLeTe exactly: capital D, small e, capital L, small e, capital T, small e."
+    });
+    if (word === null) return;
+    try { await api("/api/codes", { method: "DELETE", body: { confirm: word } }); toast("All codes deleted."); await poll(true); }
+    catch (e) { toast(e.message, true); }
   };
   $("delExtend").onclick = () => delAction("start", "Timer restarted.");
   $("delStop").onclick = () => delAction("stop", "Delete mode off. Scans work normally.");
