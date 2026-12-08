@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   counter      INTEGER NOT NULL DEFAULT 0,
   created_at   INTEGER NOT NULL,
   last_active  INTEGER NOT NULL,
-  test_until   INTEGER NOT NULL DEFAULT 0,
+  delete_until INTEGER NOT NULL DEFAULT 0,
   setlists     TEXT NOT NULL DEFAULT '',
   setlists_rev INTEGER NOT NULL DEFAULT 0
 );
@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS codes (
   room         TEXT NOT NULL,
   code         TEXT NOT NULL,
   created_at   INTEGER NOT NULL,
+  deleted_at   INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (room, code)
 );
 
@@ -29,14 +30,6 @@ CREATE TABLE IF NOT EXISTS assignments (
   rescans      INTEGER NOT NULL DEFAULT 0,
   fresh        INTEGER NOT NULL DEFAULT 0,
   assigned_at  INTEGER NOT NULL,
-  PRIMARY KEY (room, code)
-);
-
-CREATE TABLE IF NOT EXISTS test_scans (
-  room         TEXT NOT NULL,
-  code         TEXT NOT NULL,
-  count        INTEGER NOT NULL DEFAULT 1,
-  last_at      INTEGER NOT NULL,
   PRIMARY KEY (room, code)
 );
 

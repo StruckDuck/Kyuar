@@ -12,8 +12,8 @@ Free QR code force tool for magicians. Runs on Cloudflare Pages with a D1 databa
 
 ## Updating an existing database
 
-If you set up before test mode was added, run `migrate-test-mode.sql` in the D1 console once.
-Everything keeps working until you do. Only test mode needs it.
+If you set up before delete mode was added, run `migrate-delete-mode.sql` in the D1 console once.
+Everything keeps working until you do. Only delete mode needs it.
 
 If you set up before setlists were stored in the room, run `migrate-setlists.sql` in the D1 console once.
 Until you do, setlists stay in the browser only and everything else keeps working.
@@ -25,5 +25,5 @@ Until you do, setlists stay in the browser only and everything else keeps workin
 - `functions/[[path]].js` scan links: the first 4 characters are the room, the last 6 are the code
 - `functions/api/` calls the control panel uses
 - `schema.sql` database setup for new installs
-- `migrate-test-mode.sql` one-time update for databases made before test mode
+- `migrate-delete-mode.sql` one-time update for databases made before delete mode
 - `migrate-setlists.sql` one-time update for databases made before setlists were stored in the room

@@ -12,7 +12,9 @@ export async function onRequestPost({ env, request }) {
   try { body = await request.json(); } catch { return json({ error: "Bad request." }, 400); }
   const count = Math.max(1, Math.min(50, parseInt(body.count, 10) || 1));
 
-  const have = (await env.DB.prepare("SELECT COUNT(*) AS n FROM codes WHERE room = ?").bind(room.tag).first()).n;
+  let have;
+  try { have = (await env.DB.prepare("SELECT COUNT(*) AS n FROM codes WHERE room = ? AND deleted_at = 0").bind(room.tag).first()).n; }
+  catch (e) { have = (await env.DB.prepare("SELECT COUNT(*) AS n FROM codes WHERE room = ?").bind(room.tag).first()).n; }
   if (have + count > MAX_CODES) {
     return json({ error: `A room can hold up to ${MAX_CODES} codes. You have ${have}.` }, 400);
   }

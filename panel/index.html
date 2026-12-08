@@ -140,17 +140,14 @@
   .printinfo.warn { color: var(--force); }
   .sheetrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
   .code .btns { display: flex; gap: 6px; }
-  .testbanner {
+  .modebanner {
     position: sticky; top: 8px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--force); color: #0a0908; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   }
-  .testbanner strong { letter-spacing: 0.8px; }
-  .testbanner .tb-sub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
-  .testbanner .btn { background: #0a0908; color: var(--force); }
-  .chk { font-size: 12px; font-weight: 700; color: var(--ok); background: rgba(98,194,122,0.14); padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
-  .code.flash { animation: flash 0.45s ease-in-out 3; border-radius: 8px; }
-  @keyframes flash { 0%, 100% { background: transparent; } 30%, 70% { background: rgba(98,194,122,0.4); } }
+  .modebanner strong { letter-spacing: 0.8px; }
+  .modebanner .tb-sub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .modebanner .btn { background: #0a0908; color: var(--force); }
   .keybox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; word-break: break-all; margin-bottom: 10px; }
 
   /* Welcome */
@@ -199,12 +196,12 @@
 
 <div id="app" hidden>
 
-<div class="testbanner" id="testBanner" hidden>
+<div class="modebanner" id="delBanner" hidden>
   <div>
-    <strong>TEST MODE ON</strong> <span id="testLeft"></span>
-    <div class="tb-sub">Scans show the code number. Nothing is used up.</div>
+    <strong>DELETE MODE ON</strong> <span id="delLeft"></span>
+    <div class="tb-sub">Scanning a code asks to delete it. Don't leave it on during a show.</div>
   </div>
-  <button class="btn small" id="testStopTop">Stop</button>
+  <button class="btn small" id="delStopTop">Stop</button>
 </div>
 
 <!-- LIVE -->
@@ -317,17 +314,16 @@
   </div>
 </section>
 
-<!-- TEST MODE -->
-<section id="testCard">
-  <h2>Test mode</h2>
-    <div class="sub" style="margin-top:0">Scan a printed code to see its number. Use it to check a set or find a damaged one. It turns itself off after 30 minutes.</div>
+<!-- DELETE MODE -->
+<section id="delCard">
+  <h2>Delete mode</h2>
+    <div class="sub" style="margin-top:0">Remove a code you don't need. Start delete mode, then scan the printed code you want gone and confirm. It turns itself off after 5 minutes. A deleted code can be restored for 24 hours by scanning it again in delete mode.</div>
     <div class="sheetrow">
-      <button class="btn" id="testStart">Start test mode</button>
-      <button class="btn ghost" id="testExtend" hidden>Restart timer</button>
-      <button class="btn ghost" id="testStop" hidden>Stop test mode</button>
-      <button class="btn ghost small" id="testClear" hidden>Clear checks</button>
+      <button class="btn" id="delStart">Start delete mode</button>
+      <button class="btn ghost" id="delExtend" hidden>Restart timer</button>
+      <button class="btn ghost" id="delStop" hidden>Stop delete mode</button>
     </div>
-    <div class="printinfo" id="testInfo"></div>
+    <div class="printinfo" id="delInfo"></div>
 </section>
 
 <!-- BACKUP -->
@@ -382,10 +378,8 @@
 
   let room = null;                       // { tag, key } for this browser
   try { room = JSON.parse(localStorage.getItem("kyuarRoom") || "null"); } catch {}
-  let state = { config: null, counter: 0, assignments: [], codes: [], tests: [], testUntil: 0, serverNow: 0 };
+  let state = { config: null, counter: 0, assignments: [], codes: [], deleteUntil: 0, serverNow: 0 };
   let skew = 0;                 // server time minus this device's time
-  let prevTests = null;         // last seen test scan times, to spot new scans
-  let pendingFlash = new Set(); // codes to flash on the next draw
   let codesSig = "";
   let firstStatus = true;
   let presets = [];
@@ -589,16 +583,13 @@
     const n = state.codes.length, used = new Set(state.assignments.map(a => a.code)).size;
     $("codeListCount").textContent = n ? `${n} code${n === 1 ? "" : "s"}${used ? `, ${used} scanned` : ""}` : "";
     if (!n) { codesSig = ""; box.innerHTML = '<div class="empty">No codes yet. Make some, then download them as QR codes.</div>'; return; }
-    const sig = JSON.stringify([state.codes, state.assignments.map(a => a.code), state.tests]);
-    if (sig === codesSig && !pendingFlash.size) return;   // nothing changed, so don't redraw (keeps a flash running)
+    const sig = JSON.stringify([state.codes, state.assignments.map(a => a.code)]);
+    if (sig === codesSig) return;   // nothing changed, so don't redraw
     codesSig = sig;
     const scanned = new Set(state.assignments.map(a => a.code));
-    const tested = new Map((state.tests || []).map(t => [t.code, t]));
     box.innerHTML = state.codes.map((c, i) => {
-      const t = tested.get(c);
-      return `<div class="code${pendingFlash.has(c) ? " flash" : ""}" data-row="${esc(c)}">
+      return `<div class="code" data-row="${esc(c)}">
         <div class="link">Code ${i + 1}</div>
-        ${t ? `<span class="chk">✓${t.count > 1 ? " x" + t.count : ""}</span>` : ""}
         ${scanned.has(c) ? '<span class="used">scanned</span>' : ""}
         <div class="btns">
           <button class="btn ghost small" data-copy="${esc(c)}">Copy</button>
@@ -607,70 +598,49 @@
         </div>
       </div>`;
     }).join("");
-    if (pendingFlash.size) {
-      const last = [...pendingFlash].pop();
-      const row = box.querySelector(`[data-row="${last}"]`);
-      if (row && !$("codeListBody").hidden) {
-        const r = row.getBoundingClientRect();
-        if (r.top < 110 || r.bottom > innerHeight - 20) row.scrollIntoView({ block: "center", behavior: "smooth" });  // 110 leaves room for the test banner
-      }
-      pendingFlash = new Set();
-    }
   }
 
-  /* ───────── Test mode ───────── */
-  const testLeftMs = () => (state.testUntil || 0) - (Date.now() + skew);
-  const testOn = () => testLeftMs() > 0;
+  /* ───────── Delete mode ───────── */
+  const delLeftMs = () => (state.deleteUntil || 0) - (Date.now() + skew);
+  const delOn = () => delLeftMs() > 0;
+  const trickUsed = () => (state.assignments || []).length > 0 || state.counter > 0;
 
-  function updateTestClock() {
-    const ms = testLeftMs();
+  function updateDelClock() {
+    const ms = delLeftMs();
     if (ms <= 0) return;
-    $("testLeft").textContent = `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, "0")} left`;
+    $("delLeft").textContent = `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, "0")} left`;
   }
 
-  function renderTest() {
-    const on = testOn();
-    $("testBanner").hidden = !on;
-    $("testStart").hidden = on; $("testExtend").hidden = !on; $("testStop").hidden = !on;
-    $("testClear").hidden = !(state.tests || []).length;
-    const total = state.codes.length, done = (state.tests || []).length;
-    $("testStart").disabled = !total;
-    let text = "";
-    if (!total) text = "Make some codes first.";
-    else if (done || on) {
-      text = `Checked ${done} of ${total}.`;
-      const checked = new Set(state.tests.map(t => t.code));
-      const missing = state.codes.map((c, i) => checked.has(c) ? 0 : i + 1).filter(Boolean);
-      if (done && !missing.length) text += " Every code has been checked.";
-      else if (done) text += ` Not checked yet: ${missing.slice(0, 20).map(n => "Code " + n).join(", ")}${missing.length > 20 ? ", and more" : ""}.`;
-    }
-    $("testInfo").textContent = text;
-    updateTestClock();
+  function renderDelete() {
+    const on = delOn();
+    $("delBanner").hidden = !on;
+    $("delStart").hidden = on; $("delExtend").hidden = !on; $("delStop").hidden = !on;
+    $("delStart").disabled = !state.codes.length || trickUsed();
+    $("delInfo").textContent = on ? "" : !state.codes.length ? "Make some codes first."
+      : trickUsed() ? "Reset the trick first. Delete mode only works before any code has been scanned." : "";
+    $("delInfo").classList.toggle("warn", !on && trickUsed());
+    updateDelClock();
   }
 
-  async function testAction(action, okMsg) {
-    try { await api("/api/test", { method: "POST", body: { action } }); if (okMsg) toast(okMsg); await poll(true); }
+  async function delAction(action, okMsg) {
+    try { await api("/api/delete-mode", { method: "POST", body: { action } }); if (okMsg) toast(okMsg); await poll(true); }
     catch (e) { toast(e.message, true); }
   }
-  $("testStart").onclick = async () => {
+  $("delStart").onclick = async () => {
     const ok = await ask({
-      title: "Start test mode?",
-      text: "For 30 minutes, scanning any of your codes shows its number instead of its link. Nothing is used up. Don't leave it on during a show. Starting clears earlier checks.",
-      okLabel: "Start test mode"
+      title: "Start delete mode?",
+      text: "For 5 minutes, scanning any of your codes asks whether to delete it. A deleted code can be restored for 24 hours by scanning it again in delete mode. Don't leave it on during a show.",
+      okLabel: "Start delete mode"
     });
-    if (ok) { setListOpen(true, false); testAction("start", "Test mode on. Scan a code."); }
+    if (ok) delAction("start", "Delete mode on. Scan the code you want to delete.");
   };
-  $("testExtend").onclick = () => testAction("extend", "Timer restarted.");
-  $("testStop").onclick = () => testAction("stop", "Test mode off. Scans work normally.");
-  $("testStopTop").onclick = () => testAction("stop", "Test mode off. Scans work normally.");
-  $("testClear").onclick = async () => {
-    const ok = await ask({ title: "Clear checks?", text: "Forget which codes have been checked.", okLabel: "Clear" });
-    if (ok) testAction("clear", "Checks cleared.");
-  };
+  $("delExtend").onclick = () => delAction("start", "Timer restarted.");
+  $("delStop").onclick = () => delAction("stop", "Delete mode off. Scans work normally.");
+  $("delStopTop").onclick = () => delAction("stop", "Delete mode off. Scans work normally.");
   setInterval(() => {
     if (!room) return;
-    if (testOn()) updateTestClock();
-    else if (!$("testBanner").hidden) { renderTest(); poll(true); }   // timer just ran out
+    if (delOn()) updateDelClock();
+    else if (!$("delBanner").hidden) { renderDelete(); poll(true); }   // timer just ran out
   }, 1000);
 
   function renderHints() {
@@ -690,7 +660,7 @@
     $("updateSet").style.display = active && !sameSnap(cur, normSnap(active)) ? "inline-block" : "none";
   }
 
-  function refresh() { renderLive(); renderRows(); renderCodes(); renderTest(); renderHints(); renderDirty(); if (typeof renderPrintInfo === 'function') renderPrintInfo(); }
+  function refresh() { renderLive(); renderRows(); renderCodes(); renderDelete(); renderHints(); renderDirty(); if (typeof renderPrintInfo === 'function') renderPrintInfo(); }
 
   ["proofCount", "randomUrls", "mainUrls"].forEach(id => $(id).addEventListener("input", () => { renderHints(); renderDirty(); }));
 
@@ -719,9 +689,6 @@
       const s = await api("/api/status");
       state = s;
       skew = (s.serverNow || Date.now()) - Date.now();
-      const seen = new Map((s.tests || []).map(t => [t.code, t.lastAt]));
-      if (prevTests) for (const [c, at] of seen) if (at > (prevTests.get(c) || 0)) pendingFlash.add(c);
-      prevTests = seen;
       if (firstStatus) { firstStatus = false; if (hasLiveConfig()) fillForm(configAsSnap(s.config)); }
       if (typeof s.setlistsRev === "number") {
         if (!syncOn) initSync();
@@ -738,7 +705,7 @@
       setConn("bad", "Offline");
     }
     polling = false;
-    if (!document.hidden) pollTimer = setTimeout(() => poll(), testOn() ? 1500 : 3000);
+    if (!document.hidden) pollTimer = setTimeout(() => poll(), delOn() ? 1500 : 3000);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room) poll(true); });
 

@@ -1,9 +1,0 @@
-ALTER TABLE rooms ADD COLUMN test_until INTEGER NOT NULL DEFAULT 0;
-
-CREATE TABLE IF NOT EXISTS test_scans (
-  room TEXT NOT NULL,
-  code TEXT NOT NULL,
-  count INTEGER NOT NULL DEFAULT 1,
-  last_at INTEGER NOT NULL,
-  PRIMARY KEY (room, code)
-);
