@@ -352,10 +352,24 @@
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // One-time carry-over of saved data from before the rename.
+  [["anylinkRoom", "kyuarRoom"], ["anylinkPrint", "kyuarPrint"], ["magicPresets", "kyuarSetlists"], ["magicActivePreset", "kyuarActiveSetlist"]].forEach(([o, n]) => {
+    try {
+      const v = localStorage.getItem(o);
+      if (v !== null && localStorage.getItem(n) === null) localStorage.setItem(n, v);
+      localStorage.removeItem(o);
+    } catch {}
+  });
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith("anylinkSetsSynced_")).forEach(k => {
+      localStorage.setItem("kyuarSetsSynced_" + k.slice("anylinkSetsSynced_".length), localStorage.getItem(k));
+      localStorage.removeItem(k);
+    });
+  } catch {}
   const lines = t => String(t || "").split("\n").map(s => s.trim()).filter(Boolean);
 
   let room = null;                       // { tag, key } for this browser
-  try { room = JSON.parse(localStorage.getItem("anylinkRoom") || "null"); } catch {}
+  try { room = JSON.parse(localStorage.getItem("kyuarRoom") || "null"); } catch {}
   let state = { config: null, counter: 0, assignments: [], codes: [], tests: [], testUntil: 0, serverNow: 0 };
   let skew = 0;                 // server time minus this device's time
   let prevTests = null;         // last seen test scan times, to spot new scans
@@ -363,8 +377,8 @@
   let codesSig = "";
   let firstStatus = true;
   let presets = [];
-  try { presets = JSON.parse(localStorage.getItem("magicPresets") || "[]"); } catch {}
-  let activeId = localStorage.getItem("magicActivePreset") || null;
+  try { presets = JSON.parse(localStorage.getItem("kyuarSetlists") || "[]"); } catch {}
+  let activeId = localStorage.getItem("kyuarActiveSetlist") || null;
 
   /* ───────── Toast and dialog ───────── */
   let toastTimer;
@@ -428,7 +442,7 @@
     return data;
   }
 
-  function saveRoom(r) { room = r; localStorage.setItem("anylinkRoom", JSON.stringify(r)); }
+  function saveRoom(r) { room = r; localStorage.setItem("kyuarRoom", JSON.stringify(r)); }
   const recoveryKey = () => room.tag + "." + room.key;
 
   /* ───────── Welcome ───────── */
@@ -742,7 +756,7 @@
   const f = n => (Math.round(n * 1000) / 1000).toString();
 
   let print = { size: 2, unit: "in", paper: "letter", marks: true };
-  try { Object.assign(print, JSON.parse(localStorage.getItem("anylinkPrint") || "{}")); } catch {}
+  try { Object.assign(print, JSON.parse(localStorage.getItem("kyuarPrint") || "{}")); } catch {}
   if (!PAPERS[print.paper]) print.paper = "letter";
   if (print.unit !== "in" && print.unit !== "cm") print.unit = "in";
 
@@ -819,7 +833,7 @@
     $("printSize").step = print.unit === "cm" ? "0.5" : "0.25";
     renderPrintInfo();
   }
-  function savePrint() { localStorage.setItem("anylinkPrint", JSON.stringify(print)); }
+  function savePrint() { localStorage.setItem("kyuarPrint", JSON.stringify(print)); }
 
   $("printSize").addEventListener("input", () => { print.size = $("printSize").value; savePrint(); renderPrintInfo(); });
   $("printMarks").addEventListener("change", () => { print.marks = $("printMarks").checked; savePrint(); });
@@ -995,13 +1009,13 @@
       okLabel: "Leave room", danger: true
     });
     if (!ok) return;
-    localStorage.removeItem("anylinkRoom");
+    localStorage.removeItem("kyuarRoom");
     location.reload();
   };
 
   $("exportSets").onclick = () => {
     if (!presets.length) { toast("No setlists to back up yet.", true); return; }
-    const blob = new Blob([JSON.stringify({ anylinkSetlists: 1, presets }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ kyuarSetlists: 1, presets }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "kyuar-setlists.json";
@@ -1041,12 +1055,12 @@
   const MAX_SETS = 50;
   let syncOn = false, syncBusy = false, syncGaveUp = false, pendingFlag = false;
   let setRev = 0, saving = false, pushQueued = false, saveTimer = null;
-  const syncFlag = () => "anylinkSetsSynced_" + (room ? room.tag : "");
+  const syncFlag = () => "kyuarSetsSynced_" + (room ? room.tag : "");
   const dialogOpen = () => $("dlg").open;
 
   function cachePresets() {
-    localStorage.setItem("magicPresets", JSON.stringify(presets));
-    if (activeId) localStorage.setItem("magicActivePreset", activeId); else localStorage.removeItem("magicActivePreset");
+    localStorage.setItem("kyuarSetlists", JSON.stringify(presets));
+    if (activeId) localStorage.setItem("kyuarActiveSetlist", activeId); else localStorage.removeItem("kyuarActiveSetlist");
   }
   function savePresets() { cachePresets(); queueSync(); }
   function setActive(id) { activeId = id; cachePresets(); queueSync(); }
