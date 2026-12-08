@@ -50,6 +50,11 @@
   /* Live */
   .sechead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
   .sechead h2 { margin-bottom: 0; }
+  .sechead h2 { white-space: nowrap; }
+  .sechead { flex-wrap: wrap; }
+  .secbtns { display: flex; gap: 6px; justify-content: flex-end; margin-left: auto; }
+  .secbtns .btn.small { padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+  .btn.on { background: var(--force); color: var(--black); border-color: var(--force); }
   .counter-row { display: flex; align-items: baseline; gap: 12px; }
   .counter { font-size: 64px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   .counter-label { font-size: 13px; color: var(--dim); }
@@ -211,7 +216,10 @@
 <section>
   <div class="sechead">
     <h2>The Room</h2>
-    <button class="btn danger-ghost small" id="reset">Reset performance</button>
+    <div class="secbtns">
+      <button class="btn small" id="perfBtn">Start performance</button>
+      <button class="btn danger-ghost small" id="reset">Reset performance</button>
+    </div>
   </div>
   <div class="counter-row">
     <div class="counter" id="count">0</div>
@@ -697,21 +705,61 @@
     $("connText").textContent = text;
   }
 
+  /* How often the panel asks for news. Fast while things are happening, slower and slower
+     when nothing changes, so an idle panel costs almost nothing. */
+  const PERF_QUIET_MS = 15 * 60000;       // a started performance ends after 15 minutes with no scans
+  let lastActivity = Date.now();          // last change on the server, or last tap here
+  let lastFetchAt = 0;
+  let lastSig = "", lastScanSig = "";
+  let perfLast = 0;
+  try { perfLast = parseInt(localStorage.getItem("kyuarPerfLast") || "0", 10) || 0; } catch {}
+  const perfOn = () => perfLast > 0 && Date.now() - perfLast < PERF_QUIET_MS;
+  function setPerfLast(v) { perfLast = v; try { localStorage.setItem("kyuarPerfLast", String(v)); } catch {} }
+
+  function nextDelay() {
+    if (delOn() || perfOn()) return delOn() ? 1500 : 3000;
+    const age = Date.now() - lastActivity;
+    return age < 15000 ? 3000 : age < 45000 ? 6000 : age < 105000 ? 12000 : age < 225000 ? 30000 : 60000;
+  }
+
+  function renderPerf() {
+    const on = perfOn();
+    $("perfBtn").textContent = on ? "End performance" : "Start performance";
+    $("perfBtn").classList.toggle("on", on);
+  }
+  $("perfBtn").onclick = () => {
+    if (perfOn()) { setPerfLast(0); toast("Performance ended. Updates will slow down when it's quiet."); }
+    else { setPerfLast(Date.now()); toast("Performance started. Checking every 3 seconds."); lastActivity = Date.now(); }
+    renderPerf(); poll(true);
+  };
+  // Any tap here counts as activity and wakes a slowed-down panel.
+  document.addEventListener("pointerdown", () => {
+    lastActivity = Date.now();
+    if (room && !document.hidden && Date.now() - lastFetchAt > 4000) poll(true);
+  });
+
   async function poll(now = false) {
     if (polling && !now) return;
     polling = true;
     clearTimeout(pollTimer);
+    lastFetchAt = Date.now();
     try {
       const s = await api("/api/status");
       state = s;
+      const sig = JSON.stringify([s.counter, s.assignments.length, s.codes.length, s.deleteUntil, s.setlistsRev]);
+      if (lastSig && sig !== lastSig) lastActivity = Date.now();
+      lastSig = sig;
+      const scanSig = s.counter + ":" + s.assignments.length;
+      if (lastScanSig && scanSig !== lastScanSig && perfOn()) setPerfLast(Date.now());
+      lastScanSig = scanSig;
       skew = (s.serverNow || Date.now()) - Date.now();
       if (firstStatus) { firstStatus = false; if (hasLiveConfig()) fillForm(configAsSnap(s.config)); }
       if (typeof s.setlistsRev === "number") {
         if (!syncOn) initSync();
         else if (s.setlistsRev !== setRev && !saving && !pushQueued && !dialogOpen()) pullSets();
       }
-      setConn("on", "Connected");
-      refresh();
+      setConn("on", perfOn() ? "Connected, fast updates" : "Connected");
+      refresh(); renderPerf();
     } catch (e) {
       if (e.status === 401) {
         setConn("bad", "Key not accepted");
@@ -721,7 +769,7 @@
       setConn("bad", "Offline");
     }
     polling = false;
-    if (!document.hidden) pollTimer = setTimeout(() => poll(), delOn() ? 1500 : 3000);
+    if (!document.hidden) pollTimer = setTimeout(() => poll(), nextDelay());
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room) poll(true); });
 
