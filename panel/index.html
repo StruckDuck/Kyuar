@@ -47,6 +47,8 @@
   .lead { font-size: 14px; color: var(--dim); margin-bottom: 14px; }
 
   /* Live */
+  .sechead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .sechead h2 { margin-bottom: 0; }
   .counter-row { display: flex; align-items: baseline; gap: 12px; }
   .counter { font-size: 64px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   .counter-label { font-size: 13px; color: var(--dim); }
@@ -206,7 +208,10 @@
 
 <!-- LIVE -->
 <section>
-  <h2>The Room</h2>
+  <div class="sechead">
+    <h2>The Room</h2>
+    <button class="btn danger-ghost small" id="reset">Reset performance</button>
+  </div>
   <div class="counter-row">
     <div class="counter" id="count">0</div>
     <div class="counter-label">codes scanned this performance</div>
@@ -246,11 +251,6 @@
   </div>
   <div class="sub">Each misdirection link is handed out once. If they run out, a random one is reused so nobody sees an error.</div>
 
-  <div class="print">
-  <div class="boxtitle">Reset</div>
-  <button class="btn danger-ghost" id="reset">Reset performance</button>
-  <div class="sub">Clears every code's assigned link and sets the counter back to zero. Your codes stay, so printed codes keep working.</div>
-  </div>
   <div class="print">
   <div class="boxtitle">Setlists</div>
   <div id="sets"><div class="empty">No setlists saved yet.</div></div>
@@ -977,7 +977,7 @@
 
   /* ───────── Reset ───────── */
   $("reset").onclick = async () => {
-    const ok = await ask({ title: "Reset performance?", text: "This clears every code's assigned link and sets the counter back to zero. Your codes stay. It cannot be undone.", okLabel: "Reset", danger: true });
+    const ok = await ask({ title: "Reset performance?", text: "This clears every code's assigned link and sets the counter back to zero. Your codes stay, so printed codes keep working. It cannot be undone.", okLabel: "Reset", danger: true });
     if (!ok) return;
     try {
       await api("/api/reset", { method: "POST" });
