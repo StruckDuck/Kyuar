@@ -1,6 +1,6 @@
 import { json, authRoom, cleanUrlList } from "../_util.js";
 
-// Go live: saves the credibility count and both link lists.
+// Go live: saves the proof scan count and both link lists.
 export async function onRequestPut({ env, request }) {
   const room = await authRoom(request, env);
   if (!room) return json({ error: "Room not found or key not accepted." }, 401);
@@ -9,7 +9,7 @@ export async function onRequestPut({ env, request }) {
   try { body = await request.json(); } catch { return json({ error: "Bad request." }, 400); }
 
   const proofCount = parseInt(body.proofCount, 10);
-  if (!(proofCount >= 0 && proofCount <= 50)) return json({ error: "Credibility scans must be between 0 and 50." }, 400);
+  if (!(proofCount >= 0 && proofCount <= 50)) return json({ error: "Proof scans must be between 0 and 50." }, 400);
 
   const random = cleanUrlList(body.randomUrls, 200, "Misdirection links");
   if (random.error) return json({ error: random.error }, 400);

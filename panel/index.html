@@ -36,6 +36,7 @@
   [hidden] { display: none !important; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
   h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+  .toplink { color: var(--khaki-beige); text-decoration: none; font-weight: 600; font-size: 13px; margin-right: 6px; }
   .conn { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--faint); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
   .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
@@ -179,7 +180,7 @@
 
 <header>
   <h1>KyuAr</h1>
-  <div class="conn"><span class="dot" id="connDot"></span><span id="connText"></span></div>
+  <div class="conn"><a class="toplink" href="/how-it-works/">How it works</a><span class="dot" id="connDot"></span><span id="connText"></span></div>
 </header>
 
 <!-- WELCOME (no room on this device yet) -->
@@ -229,11 +230,11 @@
 <section>
   <h2>The Setup</h2>
   <div class="field">
-    <label for="proofCount">Credibility scans before the force</label>
+    <label for="proofCount">Proof scans before the force</label>
     <input type="number" id="proofCount" min="0" max="50" value="3" inputmode="numeric">
   </div>
   <div class="field">
-    <label for="randomUrls">Misdirection links (credibility and overflow), one per line</label>
+    <label for="randomUrls">Misdirection links (proof and overflow), one per line</label>
     <textarea id="randomUrls" spellcheck="false" placeholder="https://example.com&#10;https://another-site.com"></textarea>
     <div class="sub" id="randomHint"></div>
     <div class="actions" style="margin-top:8px"><button class="btn ghost small" data-clear="randomUrls">Clear</button></div>
@@ -537,7 +538,7 @@
 
   function renderLive() {
     $("count").textContent = state.counter;
-    const names = { cred: "Credibility", force: "The Force", done: "Finishing" };
+    const names = { cred: "Proof", force: "The Force", done: "Finishing" };
     if (!hasLiveConfig()) { $("phase").textContent = "Nothing is live yet."; $("bar").innerHTML = ""; return; }
     const proof = proofNum(state.config.proofCount);
     const main = state.config.mainUrls.length;
@@ -555,7 +556,7 @@
   function renderRows() {
     const box = $("rows");
     if (!state.assignments.length) { box.innerHTML = '<div class="empty">No codes scanned yet.</div>'; return; }
-    const names = { cred: "Cred", force: "Force", done: "Extra" };
+    const names = { cred: "Proof", force: "Force", done: "Extra" };
     box.innerHTML = state.assignments.map(a => {
       const ph = phaseOf(a.scanIndex);
       const rescans = a.rescans > 0 ? `<span class="pill done">${a.rescans + 1}x</span>` : "";
@@ -661,7 +662,7 @@
   function renderHints() {
     const r = lines($("randomUrls").value).length, m = lines($("mainUrls").value).length;
     const proof = proofNum($("proofCount").value);
-    $("randomHint").textContent = `${r} link${r === 1 ? "" : "s"}` + (r < proof ? ` (you have ${proof} credibility scans, so add more)` : "");
+    $("randomHint").textContent = `${r} link${r === 1 ? "" : "s"}` + (r < proof ? ` (you have ${proof} proof scans, so add more)` : "");
     $("mainHint").textContent = `${m} link${m === 1 ? "" : "s"}`;
   }
 
@@ -1172,7 +1173,7 @@
       const n = lines(p.mainUrls).length;
       return `<div class="set${active ? " active" : ""}">
         <div class="set-name">${esc(p.name)}${active ? '<span class="tag">Active</span>' : ""}</div>
-        <div class="set-meta">Saved ${esc(date)} · ${n} Force link${n === 1 ? "" : "s"} · ${proofNum(p.proofCount)} credibility scans</div>
+        <div class="set-meta">Saved ${esc(date)} · ${n} Force link${n === 1 ? "" : "s"} · ${proofNum(p.proofCount)} proof scans</div>
         ${p.notes ? `<div class="set-notes">${esc(p.notes)}</div>` : ""}
         <div class="set-actions">
           <button class="btn small" data-act="load" data-id="${esc(p.id)}">Load</button>
